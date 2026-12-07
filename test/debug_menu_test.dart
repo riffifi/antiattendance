@@ -1,5 +1,3 @@
-import 'package:brockmann/brockmann.dart';
-
 import 'frontend_test_helpers.dart';
 
 import 'package:antiattendance/screen_navigation.dart';
@@ -182,10 +180,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DebugMenuPage), findsOneWidget);
       expect(
-        tester.widget<BrockmannPivot>(find.byType(BrockmannPivot)).selected,
+        tester
+            .widget<ScreenNavigation>(find.byType(ScreenNavigation))
+            .selectedIndex,
         4,
       );
-      expect(find.text('developer'), findsWidgets);
+      expect(find.text('Developer'), findsWidgets);
       expect(find.text('App'), findsOneWidget);
       await tester.tap(find.byTooltip('Copy report'));
       await tester.pumpAndSettle();
@@ -199,7 +199,9 @@ void main() {
           .onSelected(0);
       await tester.pumpAndSettle();
       expect(
-        tester.widget<BrockmannPivot>(find.byType(BrockmannPivot)).selected,
+        tester
+            .widget<ScreenNavigation>(find.byType(ScreenNavigation))
+            .selectedIndex,
         0,
       );
       tester
@@ -207,7 +209,9 @@ void main() {
           .onSelected(4);
       await tester.pumpAndSettle();
       expect(
-        tester.widget<BrockmannPivot>(find.byType(BrockmannPivot)).selected,
+        tester
+            .widget<ScreenNavigation>(find.byType(ScreenNavigation))
+            .selectedIndex,
         4,
       );
       expect(tester.takeException(), isNull);
@@ -229,9 +233,7 @@ void main() {
       expect(find.byType(DebugMenuPage), findsNothing);
       expect(
         tester
-            .widget<BrockmannAdaptiveScaffold>(
-              find.byType(BrockmannAdaptiveScaffold),
-            )
+            .widget<NavigationRail>(find.byType(NavigationRail))
             .destinations
             .length,
         4,

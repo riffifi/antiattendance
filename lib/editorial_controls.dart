@@ -3,7 +3,6 @@ import 'package:brockmann/brockmann.dart';
 
 import 'app_haptics.dart';
 import 'icons/campus_icon.dart';
-import 'l10n.dart';
 
 /// App callback/semantic adapter over Brockmann's shared input foundation.
 class EditorialAction extends StatelessWidget {
@@ -169,19 +168,17 @@ class CampusSwitch extends StatelessWidget {
   final String label;
   final ValueChanged<bool>? onChanged;
   @override
-  Widget build(BuildContext context) => BrockmannSwitch(
+  Widget build(BuildContext context) => Semantics(
     label: label,
-    compact: true,
-    onLabel: tr(context, 'Вкл', 'On'),
-    offLabel: tr(context, 'Выкл', 'Off'),
-    value: value,
-    sound: true,
-    onChanged: onChanged == null
-        ? null
-        : (value) {
-            AppHaptics.selection();
-            onChanged!(value);
-          },
+    child: Switch(
+      value: value,
+      onChanged: onChanged == null
+          ? null
+          : (value) {
+              AppHaptics.selection();
+              onChanged!(value);
+            },
+    ),
   );
 }
 

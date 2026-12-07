@@ -8,8 +8,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'app_theme.dart';
 import 'frontend/page_layout.dart';
-import 'l10n.dart';
-import 'editorial_controls.dart';
 export 'editorial_controls.dart';
 export 'frontend/pull_to_refresh.dart';
 export 'campus_models.dart';
@@ -406,23 +404,40 @@ class CampusButton extends StatelessWidget {
   final CampusButtonStyle style;
 
   @override
-  Widget build(BuildContext context) => BrockmannButton(
-    label: child is Text ? (child as Text).data ?? '' : '',
-    alignment: Alignment.center,
-    style: switch (style) {
-      CampusButtonStyle.filled => BrockmannButtonStyle.primary,
-      CampusButtonStyle.tonal ||
-      CampusButtonStyle.outlined => BrockmannButtonStyle.secondary,
-      CampusButtonStyle.text => BrockmannButtonStyle.text,
-    },
-    onPressed: onPressed == null
-        ? null
-        : () {
-            AppHaptics.action(primary: style == CampusButtonStyle.filled);
-            onPressed!();
-          },
-    child: DefaultTextStyle.merge(textAlign: TextAlign.center, child: child),
-  );
+  Widget build(BuildContext context) {
+    final action = onPressed;
+    void activate() {
+      AppHaptics.action(primary: style == CampusButtonStyle.filled);
+      action!();
+    }
+
+    final callback = action == null ? null : activate;
+    final label = DefaultTextStyle.merge(
+      textAlign: TextAlign.center,
+      child: child is Text && (child as Text).data != null
+          ? Text(
+              (child as Text).data!,
+              style: (child as Text).style,
+              textAlign: TextAlign.center,
+            )
+          : child,
+    );
+    return switch (style) {
+      CampusButtonStyle.filled => FilledButton(
+        onPressed: callback,
+        child: label,
+      ),
+      CampusButtonStyle.tonal => FilledButton.tonal(
+        onPressed: callback,
+        child: label,
+      ),
+      CampusButtonStyle.outlined => OutlinedButton(
+        onPressed: callback,
+        child: label,
+      ),
+      CampusButtonStyle.text => TextButton(onPressed: callback, child: child),
+    };
+  }
 }
 
 class CampusNavigation extends StatelessWidget {
@@ -473,45 +488,47 @@ class CampusListItem extends StatelessWidget {
   final bool selected, showDivider;
   final bool navigation;
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) => Column(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
       children: [
-        Row(
-          children: [
-            if (leading != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 12, right: 4),
-                child: leading!,
+        Material(
+          color: selected ? scheme.secondaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: LayoutBuilder(
+            builder: (context, bounds) => ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 4,
               ),
-            Expanded(
-              child: BrockmannListItem(
-                label: headline,
-                secondary: supportingText,
-                selected: selected,
-                chevron: navigation,
-                onPressed: onTap == null
-                    ? null
-                    : () {
-                        AppHaptics.navigation();
-                        onTap!();
-                      },
-              ),
+              title: Text(headline),
+              subtitle: supportingText == null ? null : Text(supportingText!),
+              leading: leading,
+              trailing: trailing == null
+                  ? (navigation
+                        ? const Icon(Icons.chevron_right_rounded)
+                        : null)
+                  : ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: bounds.maxWidth * .42,
+                      ),
+                      child: trailing!,
+                    ),
+              selected: selected,
+              onTap: onTap == null
+                  ? null
+                  : () {
+                      AppHaptics.navigation();
+                      onTap!();
+                    },
             ),
-            if (trailing != null)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: bounds.maxWidth * .42),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8, right: 12),
-                  child: trailing!,
-                ),
-              ),
-          ],
+          ),
         ),
-        if (showDivider && !context.brockmann.windowsPhone)
-          Divider(height: .5, thickness: .5, color: context.brockmann.line),
+        if (showDivider) const Divider(indent: 14, endIndent: 14),
       ],
-    ),
-  );
+    );
+  }
 }
 
 class CampusTextField extends StatelessWidget {
@@ -560,16 +577,12 @@ class CampusTextField extends StatelessWidget {
   final String? suffixText;
   final String? error;
   @override
-  Widget build(BuildContext context) => BrockmannTextField(
-    label: label ?? '',
+  Widget build(BuildContext context) => TextField(
     controller: controller,
-    placeholder: placeholder,
-    leading: leading,
-    trailing: trailing,
+    focusNode: focusNode,
     autofocus: autofocus,
     autocorrect: autocorrect,
     enableSuggestions: enableSuggestions,
-    focusNode: focusNode,
     obscureText: obscureText,
     enabled: enabled,
     maxLength: maxLength,
@@ -580,8 +593,14 @@ class CampusTextField extends StatelessWidget {
     onSubmitted: onSubmitted,
     textCapitalization: textCapitalization,
     textAlign: textAlign,
-    suffixText: suffixText,
-    error: error,
+    decoration: InputDecoration(
+      labelText: label,
+      hintText: placeholder,
+      prefixIcon: leading,
+      suffixIcon: trailing,
+      suffixText: suffixText,
+      errorText: error,
+    ),
   );
 }
 
@@ -662,120 +681,16 @@ class CampusScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: backgroundColor ?? context.brockmann.background,
+    appBar: appBar,
+    backgroundColor: backgroundColor,
     resizeToAvoidBottomInset: resizeToAvoidBottomInset,
     bottomNavigationBar: bottomNavigationBar,
     body: SafeArea(
       top: appBar != null,
-      bottom: false,
-      child: LayoutBuilder(
-        builder: (context, bounds) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (appBar case final bar?)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: bounds.maxHeight * .45),
-                child: SingleChildScrollView(
-                  child: _CampusRouteHeader(bar: bar),
-                ),
-              ),
-            Expanded(child: body),
-          ],
-        ),
-      ),
+      bottom: bottomNavigationBar == null,
+      child: body,
     ),
   );
-}
-
-class _CampusRouteHeader extends StatelessWidget {
-  const _CampusRouteHeader({required this.bar});
-  final CampusAppBar bar;
-  @override
-  Widget build(BuildContext context) {
-    final title = bar.title;
-    if (bar.compact) {
-      return Padding(
-        padding: EdgeInsets.fromLTRB(12, 8, context.brockmannLayout.inset, 12),
-        child: Row(
-          children: [
-            if (bar.leading != null)
-              bar.leading!
-            else if (bar.automaticallyImplyLeading &&
-                Navigator.of(context).canPop())
-              CampusTextAction(
-                icon: Icons.arrow_back_rounded,
-                label: tr(context, 'Назад', 'Back'),
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: title is Text && title.data != null
-                  ? Semantics(
-                      header: true,
-                      child: BrockmannText(
-                        bar.preserveTitleCase
-                            ? title.data!
-                            : title.data!.toLowerCase(),
-                        role: BrockmannType.heading,
-                      ),
-                    )
-                  : title ?? const SizedBox(),
-            ),
-            ...?bar.actions,
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: context.brockmannLayout.inset),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              if (bar.leading != null)
-                bar.leading!
-              else if (bar.automaticallyImplyLeading &&
-                  Navigator.of(context).canPop())
-                Transform.translate(
-                  offset: const Offset(-12, 0),
-                  child: CampusTextAction(
-                    icon: Icons.arrow_back_rounded,
-                    label: tr(context, 'Назад', 'Back'),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                ),
-              if (bar.actions?.isNotEmpty == true)
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: BrockmannButtonBar(
-                      alignment: WrapAlignment.end,
-                      spacing: 8,
-                      children: bar.actions!,
-                    ),
-                  ),
-                )
-              else
-                const Spacer(),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (title is Text && title.data != null)
-            Semantics(
-              header: true,
-              child: BrockmannText(
-                bar.preserveTitleCase ? title.data! : title.data!.toLowerCase(),
-                role: BrockmannType.title,
-              ),
-            )
-          else
-            ?title,
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
 }
 
 class CampusAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -802,16 +717,9 @@ class CampusAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => AppBar(
     title: title,
     actions: actions,
+    actionsPadding: const EdgeInsetsDirectional.only(end: 24),
     leadingWidth: leadingWidth ?? 56,
-    automaticallyImplyLeading: false,
-    leading:
-        leading ??
-        (automaticallyImplyLeading && Navigator.of(context).canPop()
-            ? CampusTextAction(
-                icon: Icons.arrow_back_rounded,
-                label: tr(context, 'Назад', 'Back'),
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null),
+    automaticallyImplyLeading: automaticallyImplyLeading,
+    leading: leading,
   );
 }

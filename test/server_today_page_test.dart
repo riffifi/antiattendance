@@ -8,7 +8,6 @@ import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_sessions.dart';
 import 'package:antiattendance/server_today_page.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -95,7 +94,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Alex'), findsNothing);
       expect(find.text('Sam'), findsOneWidget);
-      await tester.enterText(find.byType(BrockmannTextField), 'other');
+      await tester.enterText(find.byType(TextField), 'other');
       await tester.pumpAndSettle();
       expect(find.text('No people found'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.close));

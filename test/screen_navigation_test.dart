@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('phone pivot and tablet list retain an unfinished form', (
+  testWidgets('phone dock and tablet rail retain an unfinished form', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -29,8 +29,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField), 'Keep this draft');
     final state = tester.state(find.byType(TextFormField));
     final destination = find.descendant(
-      of: find.byType(BrockmannPivot),
-      matching: find.text('schedule'),
+      of: find.byType(NavigationBar),
+      matching: find.byType(NavigationDestination).at(1),
     );
     await tester.ensureVisible(destination);
     await tester.tap(destination);
@@ -39,7 +39,7 @@ void main() {
     expect(tester.state(find.byType(TextFormField)), same(state));
     tester.view.physicalSize = const Size(1200, 900);
     await tester.pumpAndSettle();
-    expect(find.byType(BrockmannNavigationList), findsOneWidget);
+    expect(find.byType(NavigationRail), findsOneWidget);
     expect(tester.state(find.byType(TextFormField)), same(state));
     expect(find.text('Keep this draft'), findsOneWidget);
     expect(tester.takeException(), isNull);

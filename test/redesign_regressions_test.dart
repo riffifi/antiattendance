@@ -1,7 +1,5 @@
 import 'frontend_test_helpers.dart';
 
-import 'package:brockmann/brockmann.dart';
-
 import 'dart:async';
 
 import 'package:antiattendance/app_settings.dart';
@@ -17,44 +15,36 @@ import 'package:flutter/material.dart';
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
-  testWidgets(
-    'compact Brockmann switch has a 48 dp gesture target and commits on release',
-    (tester) async {
-      var value = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(
-            body: Center(
-              child: StatefulBuilder(
-                builder: (context, update) => CampusSwitch(
-                  value: value,
-                  onChanged: (next) => update(() => value = next),
-                ),
+  testWidgets('switch has a 48 dp gesture target and commits on release', (
+    tester,
+  ) async {
+    var value = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Center(
+            child: StatefulBuilder(
+              builder: (context, update) => CampusSwitch(
+                value: value,
+                onChanged: (next) => update(() => value = next),
               ),
             ),
           ),
         ),
-      );
-      final control = find.byType(BrockmannSwitch);
-      expect(tester.widget<BrockmannSwitch>(control).compact, isTrue);
-      final track = find.descendant(
-        of: control,
-        matching: find.byWidgetPredicate(
-          (w) => w is SizedBox && w.width == 60 && w.height == 48,
-        ),
-      );
-      expect(tester.getSize(track), const Size(60, 48));
-      final gesture = await tester.startGesture(tester.getCenter(track));
-      await tester.pump(const Duration(milliseconds: 80));
-      expect(value, isFalse);
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(value, isTrue);
-      expect(tester.widget<BrockmannSwitch>(control).value, isTrue);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    final control = find.byType(Switch);
+    expect(tester.getSize(control).height, greaterThanOrEqualTo(48));
+    final gesture = await tester.startGesture(tester.getCenter(control));
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(value, isFalse);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(value, isTrue);
+    expect(tester.widget<Switch>(control).value, isTrue);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final permission in [true, false]) {
     testWidgets(

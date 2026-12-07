@@ -21,6 +21,9 @@ void main() {
   testWidgets('leaving Passes stops NFC and rapid reentry is safe', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     FlutterSecureStorage.setMockInitialValues({});
@@ -79,9 +82,12 @@ void main() {
     await tester.pumpAndSettle();
     debugDefaultTargetPlatformOverride = null;
   });
-  testWidgets('pivot navigation and system Back stop the NFC session', (
+  testWidgets('dock navigation and system Back stop the NFC session', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     FlutterSecureStorage.setMockInitialValues({});
@@ -104,11 +110,11 @@ void main() {
         .onSelected(2);
     await tester.pumpAndSettle();
     calls.clear();
-    await tester.drag(find.byType(ListView).first, const Offset(-220, 0));
+    await tester.tap(find.byType(NavigationDestination).at(3));
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(calls, contains('stop'));
-    expect(find.text('settings'), findsWidgets);
+    expect(find.text('Settings'), findsWidgets);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     tester

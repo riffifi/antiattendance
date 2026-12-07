@@ -1,6 +1,151 @@
 // French, European Portuguese, and Simplified Chinese UI copy.
 // Keys are the English source strings passed to tr().
 const translations = <String, (String, String, String)>{
+  "Saved results from AA and Pulse. Missing results are not absences.": (
+    "Résultats enregistrés dans AA et Pulse. Un résultat manquant ne signifie pas une absence.",
+    "Resultados guardados no AA e no Pulse. Um resultado em falta não significa uma falta à aula.",
+    "AA 和 Pulse 的已保存结果。缺少记录不代表缺席。",
+  ),
+  "Results saved at {time}": (
+    "Résultats enregistrés à {time}",
+    "Resultados guardados às {time}",
+    "结果保存于 {time}",
+  ),
+  "Could not update saved schedules. Try again.": (
+    "Impossible d’actualiser les emplois du temps enregistrés. Réessayez.",
+    "Não foi possível atualizar os horários guardados. Tente novamente.",
+    "无法更新已保存的课表。请重试。",
+  ),
+  "Offline schedules": (
+    "Emplois du temps hors ligne",
+    "Horários offline",
+    "离线课表",
+  ),
+  "Saved weeks can be used offline for up to 14 days. Open the schedule online to refresh it.":
+      (
+        "Les semaines enregistrées sont disponibles hors ligne pendant 14 jours. Ouvrez l’emploi du temps en ligne pour l’actualiser.",
+        "As semanas guardadas estão disponíveis offline durante 14 dias. Abra o horário com Internet para o atualizar.",
+        "已保存的周课表可离线使用 14 天。联网打开课表即可更新。",
+      ),
+  "Saved weeks: {count}": (
+    "Semaines enregistrées : {count}",
+    "Semanas guardadas: {count}",
+    "已保存周数：{count}",
+  ),
+  "Clear saved schedules": (
+    "Effacer les emplois du temps enregistrés",
+    "Limpar horários guardados",
+    "清除已保存的课表",
+  ),
+  "Accounts, passes and settings stay in place. Saved schedules for all groups are removed only from this device.":
+      (
+        "Les comptes, les badges et les réglages sont conservés. Les emplois du temps de tous les groupes sont supprimés uniquement de cet appareil.",
+        "As contas, os passes e as definições são mantidos. Os horários de todas as turmas são removidos apenas deste dispositivo.",
+        "账户、通行证和设置会保留。仅从此设备移除所有班级的已保存课表。",
+      ),
+  "Notifications": ("Notifications", "Notificações", "通知"),
+  "Requests, classes and sign-in reminders": (
+    "Demandes, cours et rappels de connexion",
+    "Pedidos, aulas e lembretes de início de sessão",
+    "申请、课程和登录提醒",
+  ),
+  "Data & storage": ("Données et stockage", "Dados e armazenamento", "数据与存储"),
+  "Review and clear saved weeks": (
+    "Consulter et effacer les semaines enregistrées",
+    "Consultar e limpar semanas guardadas",
+    "查看和清除已保存的周课表",
+  ),
+  "Could not load notification settings.": (
+    "Impossible de charger les réglages de notification.",
+    "Não foi possível carregar as definições de notificações.",
+    "无法加载通知设置。",
+  ),
+  "Settings saved. Alerts will update when the connection returns.": (
+    "Réglages enregistrés. Les alertes seront actualisées au retour de la connexion.",
+    "Definições guardadas. Os alertas serão atualizados quando a ligação voltar.",
+    "设置已保存。恢复连接后将更新提醒。",
+  ),
+  "Could not save settings. Try again.": (
+    "Impossible d’enregistrer les réglages. Réessayez.",
+    "Não foi possível guardar as definições. Tente novamente.",
+    "无法保存设置。请重试。",
+  ),
+  "Sign in to AA ID to set up notifications.": (
+    "Connectez-vous à AA ID pour configurer les notifications.",
+    "Inicie sessão no AA ID para configurar as notificações.",
+    "登录 AA ID 以设置通知。",
+  ),
+  "Requests and passes": ("Demandes et badges", "Pedidos e passes", "申请与通行证"),
+  "New requests, shared passes and access changes.": (
+    "Nouvelles demandes, badges partagés et changements d’accès.",
+    "Novos pedidos, passes partilhados e alterações de acesso.",
+    "新申请、共享通行证及访问权限变更。",
+  ),
+  "A reminder before your group’s next class.": (
+    "Un rappel avant le prochain cours de votre groupe.",
+    "Um lembrete antes da próxima aula da sua turma.",
+    "在班级下一节课前提醒。",
+  ),
+  "min": ("min", "min", "分钟"),
+  "Let you know when your account needs to reconnect.": (
+    "Vous prévenir quand votre compte doit être reconnecté.",
+    "Receba um aviso quando precisar de voltar a iniciar sessão.",
+    "账户需要重新登录时通知你。",
+  ),
+  "Delivery": ("Envoi", "Entrega", "通知发送"),
+  "Notifications are allowed by Android.": (
+    "Android autorise les notifications.",
+    "O Android permite notificações.",
+    "Android 已允许通知。",
+  ),
+  "Android is blocking notifications. Allow them in device settings.": (
+    "Android bloque les notifications. Autorisez-les dans les réglages de l’appareil.",
+    "O Android bloqueia as notificações. Permita-as nas definições do dispositivo.",
+    "Android 已屏蔽通知。请在设备设置中允许通知。",
+  ),
+  "Android settings": (
+    "Réglages Android",
+    "Definições do Android",
+    "Android 设置",
+  ),
+  "Reminder timing is approximate. Allow alarms and reminders for precise timing.":
+      (
+        "L’heure des rappels est approximative. Autorisez les alarmes et rappels pour une heure précise.",
+        "A hora dos lembretes é aproximada. Permita alarmes e lembretes para receber avisos à hora exata.",
+        "提醒时间可能有偏差。允许闹钟和提醒权限可准时发送。",
+      ),
+  "Precise timing": ("Heure précise", "Hora exata", "准时提醒"),
+  "Requests are checked periodically and may arrive later in the background. Class reminders use the last saved schedule.":
+      (
+        "Les demandes sont vérifiées périodiquement et peuvent arriver plus tard en arrière-plan. Les rappels utilisent le dernier emploi du temps enregistré.",
+        "Os pedidos são verificados periodicamente e podem demorar em segundo plano. Os lembretes usam o último horário guardado.",
+        "系统会定期检查申请，后台通知可能延迟。课程提醒使用最近保存的课表。",
+      ),
+  "Test notification sent.": (
+    "Notification de test envoyée.",
+    "Notificação de teste enviada.",
+    "测试通知已发送。",
+  ),
+  "Notification blocked. Check Android settings.": (
+    "Notification bloquée. Vérifiez les réglages Android.",
+    "Notificação bloqueada. Verifique as definições do Android.",
+    "通知已被屏蔽。请检查 Android 设置。",
+  ),
+  "Send a test notification": (
+    "Envoyer une notification de test",
+    "Enviar uma notificação de teste",
+    "发送测试通知",
+  ),
+  "No accounts to summarize": (
+    "Aucun compte à récapituler",
+    "Sem contas para resumir",
+    "没有可汇总的账户",
+  ),
+  "Accounts available for this group will appear here.": (
+    "Les comptes disponibles pour ce groupe apparaîtront ici.",
+    "As contas disponíveis para esta turma serão apresentadas aqui.",
+    "此班级的可用账户将显示在这里。",
+  ),
   "Showing earlier results.": (
     "Résultats précédents affichés.",
     "A mostrar resultados anteriores.",

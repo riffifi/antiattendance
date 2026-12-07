@@ -6,7 +6,6 @@ import 'package:antiattendance/server_workspace.dart';
 import 'package:antiattendance/server_sessions.dart';
 import 'package:antiattendance/schedule_storage_page.dart';
 import 'package:antiattendance/theme_crossfade.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,7 +59,9 @@ void main() {
         ),
       );
       await settleNetwork(tester);
-      tester.widget<BrockmannPivot>(find.byType(BrockmannPivot)).onChanged!(3);
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(3);
       await settleNetwork(tester);
       final scroll = find
           .descendant(
@@ -84,7 +85,7 @@ void main() {
       await tester.pageBack();
       await settleNetwork(tester);
       expect(
-        tester.widget<BrockmannPivot>(find.byType(BrockmannPivot)).selected,
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         3,
       );
     },

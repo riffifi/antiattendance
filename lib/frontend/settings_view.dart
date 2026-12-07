@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:brockmann/brockmann.dart';
 
 import '../campus_design.dart';
 import 'page_layout.dart';
@@ -34,17 +33,22 @@ class SettingsView extends StatelessWidget {
             ),
             child: Semantics(
               header: true,
-              child: BrockmannText(
-                section.title.toLowerCase(),
-                role: BrockmannType.value,
-                weight: 400,
-                color: context.brockmann.accent,
+              child: Text(
+                section.title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
-          for (final (index, child) in section.children.indexed)
-            BrockmannFeather(index: index + 1, child: child),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Material(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: section.children),
+          ),
         ],
       ],
     ),

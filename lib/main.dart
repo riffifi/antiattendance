@@ -1,4 +1,5 @@
 import 'package:brockmann/brockmann.dart';
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'aa_id_page.dart';
@@ -256,13 +257,16 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) =>
+      DynamicColorBuilder(builder: (light, dark) => _buildApp(light?.primary));
+
+  Widget _buildApp(Color? systemAccent) => MaterialApp(
     title: 'AntiAttendance',
     scrollBehavior: const BrockmannScrollBehavior(),
     navigatorKey: _navigatorKey,
     debugShowCheckedModeBanner: false,
     themeAnimationDuration: Duration.zero,
-    theme: AppTheme.build(_themeMode),
+    theme: AppTheme.build(_themeMode, systemAccent: systemAccent),
     builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,

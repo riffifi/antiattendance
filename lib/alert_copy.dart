@@ -75,7 +75,7 @@ class AppAlertCopy {
       ),
       AppAlertKind.signIn => channels['signInBody']!,
       AppAlertKind.classReminder => [
-        if ('${alert.details['subject'] ?? ''}'.isNotEmpty)
+        if ((alert.details['subject'] ?? '').isNotEmpty)
           alert.details['subject']!,
         if (int.tryParse(alert.details['start'] ?? '') case final int start)
           _time(
@@ -84,7 +84,7 @@ class AppAlertCopy {
               isUtc: true,
             ).add(const Duration(hours: 3)),
           ),
-        if ('${alert.details['room'] ?? ''}'.isNotEmpty) alert.details['room']!,
+        if ((alert.details['room'] ?? '').isNotEmpty) alert.details['room']!,
       ].join(' · '),
     };
   }

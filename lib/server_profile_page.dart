@@ -22,7 +22,6 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
   final _name = TextEditingController(), _username = TextEditingController();
   bool _loading = true, _busy = false, _loaded = false;
   bool _loadInFlight = false, _routeOpen = false, _leaving = false;
-  bool _barExpanded = false;
   String? _nameError, _usernameError;
   String? _error, _group;
   String _savedName = '', _savedUsername = '';
@@ -221,15 +220,13 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
     return PopScope(
       canPop: !_busy && !_hasEdits,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && !_barExpanded) _confirmLeave();
+        if (!popped) _confirmLeave();
       },
       child: CampusScaffold(
         appBar: CampusAppBar(
           title: Text(tr(context, 'Мой профиль', 'My profile')),
         ),
         bottomNavigationBar: CampusCommandBar(
-          onModeChanged: (mode) =>
-              _barExpanded = mode == BrockmannCommandBarMode.expanded,
           commands: [
             CampusCommand(
               icon: Icons.check_rounded,

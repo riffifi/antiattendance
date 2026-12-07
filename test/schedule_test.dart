@@ -1,5 +1,3 @@
-import 'package:brockmann/brockmann.dart';
-
 import 'frontend_test_helpers.dart';
 
 import 'package:antiattendance/campus_design.dart';
@@ -122,11 +120,8 @@ void main() {
       await tester.pump();
       bool refreshEnabled() =>
           tester
-              .widget<BrockmannPressable>(
-                find.descendant(
-                  of: refresh,
-                  matching: find.byType(BrockmannPressable),
-                ),
+              .widget<TextButton>(
+                find.descendant(of: refresh, matching: find.byType(TextButton)),
               )
               .onPressed !=
           null;

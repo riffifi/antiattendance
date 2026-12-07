@@ -1,6 +1,5 @@
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 
@@ -44,7 +43,9 @@ void main() {
         final text = find.text(label);
         final surface = find.ancestor(
           of: text,
-          matching: find.byType(AnimatedContainer),
+          matching: label == 'Go\nlonger'
+              ? find.byType(TextButton)
+              : find.byType(AnimatedContainer),
         );
         expect(
           tester.getCenter(text).dx,
@@ -55,22 +56,9 @@ void main() {
           closeTo(tester.getCenter(surface).dy, .01),
         );
       }
-      final paragraph = tester.renderObject<RenderParagraph>(
-        find.text('Go\nlonger'),
-      );
-      final shortLine = paragraph
-          .getBoxesForSelection(
-            const TextSelection(baseOffset: 0, extentOffset: 2),
-          )
-          .single;
-      final longLine = paragraph
-          .getBoxesForSelection(
-            const TextSelection(baseOffset: 3, extentOffset: 9),
-          )
-          .single;
       expect(
-        (shortLine.left + shortLine.right) / 2,
-        closeTo((longLine.left + longLine.right) / 2, .01),
+        tester.widget<Text>(find.text('Go\nlonger')).textAlign,
+        TextAlign.center,
       );
       expect(
         tester.getSize(find.byType(CampusTextAction).first).height,

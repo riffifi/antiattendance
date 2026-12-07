@@ -109,39 +109,30 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Back collapses commands before offering to discard profile edits',
-    (tester) async {
-      await open(tester, client(null));
-      await tester.tap(find.text('Name and username'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(CampusTextField).first, 'Draft');
-      await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Expand app bar'));
-      await tester.pumpAndSettle();
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Unsaved changes'), findsNothing);
-      expect(find.byType(ServerProfilePage), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Unsaved changes'), findsOneWidget);
-      await tester.tap(find.text('Keep editing'));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<CampusTextField>(find.byType(CampusTextField).first)
-            .controller!
-            .text,
-        'Draft',
-      );
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Discard changes'));
-      await tester.pumpAndSettle();
-      expect(find.text('Open'), findsOneWidget);
-    },
-  );
+  testWidgets('Back protects an unsaved profile draft', (tester) async {
+    await open(tester, client(null));
+    await tester.tap(find.text('Name and username'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(CampusTextField).first, 'Draft');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Unsaved changes'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<CampusTextField>(find.byType(CampusTextField).first)
+          .controller!
+          .text,
+      'Draft',
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open'), findsOneWidget);
+  });
 
   testWidgets(
     'failed profile load offers retry without an empty editable profile',

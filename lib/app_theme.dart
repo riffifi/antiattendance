@@ -76,40 +76,47 @@ abstract final class AppTheme {
 
   static final _cache = <(AppThemeMode, TargetPlatform), ThemeData>{};
 
-  static ThemeData build(AppThemeMode mode) =>
-      _cache.putIfAbsent((mode, defaultTargetPlatform), () => _build(mode));
+  static ThemeData build(AppThemeMode mode, {Color? systemAccent}) =>
+      systemAccent != null
+      ? _build(mode, systemAccent)
+      : _cache.putIfAbsent((mode, defaultTargetPlatform), () => _build(mode));
 
-  static ThemeData _build(AppThemeMode mode) {
+  static ThemeData _build(AppThemeMode mode, [Color? systemAccent]) {
     final brockmann = _AATheme(mode);
     final base = brockmann.material;
-    final scheme = base.colorScheme.copyWith(
-      surface: brockmann.surface,
-      surfaceDim: brockmann.background,
-      surfaceBright: brockmann.surface,
-      surfaceContainerLowest: brockmann.background,
-      surfaceContainerLow: brockmann.surface,
-      surfaceContainer: brockmann.surface,
-      surfaceContainerHigh: brockmann.surface,
-      surfaceContainerHighest: brockmann.surface,
-      onSurfaceVariant: brockmann.secondary,
-      outline: brockmann.lineStrong,
-      outlineVariant: brockmann.line,
-      primaryContainer: Color.alphaBlend(
-        brockmann.accent.withValues(alpha: .09),
-        brockmann.background,
-      ),
-      onPrimaryContainer: brockmann.foreground,
-      secondary: brockmann.accent,
-      onSecondary: brockmann.onAccent,
-      secondaryContainer: brockmann.surface,
-      onSecondaryContainer: brockmann.foreground,
-      error: mode == AppThemeMode.light
-          ? const Color(0xffa52a22)
-          : const Color(0xffffb4ab),
-      surfaceTint: Colors.transparent,
+    final scheme = ColorScheme.fromSeed(
+      seedColor: systemAccent ?? const Color(0xff455be0),
+      brightness: brockmann.brightness,
     );
+    final colors = mode == AppThemeMode.amoled
+        ? scheme.copyWith(
+            surface: Colors.black,
+            surfaceContainerLowest: Colors.black,
+          )
+        : scheme;
     return base.copyWith(
-      colorScheme: scheme,
+      colorScheme: colors,
+      scaffoldBackgroundColor: colors.surface,
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? colors.surfaceContainerLow
+              : colors.surfaceContainerHigh,
+        ),
+        hintStyle: TextStyle(color: colors.onSurfaceVariant),
+        errorStyle: TextStyle(color: colors.error),
+        prefixIconColor: colors.onSurfaceVariant,
+        suffixIconColor: colors.onSurfaceVariant,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: colors.primary, width: 2),
+        ),
+      ),
       textTheme: base.textTheme.copyWith(
         headlineLarge: BrockmannType.title.style(color: brockmann.foreground),
         headlineMedium: BrockmannType.heading.style(
@@ -131,7 +138,7 @@ abstract final class AppTheme {
       appBarTheme: AppBarTheme(
         toolbarHeight: 64,
         titleSpacing: 24,
-        backgroundColor: brockmann.background,
+        backgroundColor: colors.surface,
         foregroundColor: brockmann.foreground,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -155,11 +162,13 @@ abstract final class AppTheme {
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: brockmann.surface,
+        backgroundColor: colors.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        showDragHandle: false,
-        shape: Border(top: BorderSide(color: brockmann.line)),
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: brockmann.line,
@@ -167,12 +176,12 @@ abstract final class AppTheme {
         space: .5,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: brockmann.surface,
+        backgroundColor: colors.surfaceContainerHigh,
         elevation: 0,
-        shape: Border.symmetric(horizontal: BorderSide(color: brockmann.line)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: brockmann.surface,
+        backgroundColor: colors.surfaceContainerHigh,
         contentTextStyle: BrockmannType.body.style(color: brockmann.foreground),
         elevation: 0,
         behavior: SnackBarBehavior.fixed,

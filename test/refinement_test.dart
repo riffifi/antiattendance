@@ -53,33 +53,26 @@ void main() {
             .widget<EditableText>(find.byType(EditableText))
             .style
             .color!;
-        final theme = tester.element(find.byType(CampusTextField)).brockmann;
+        final scheme = AppTheme.build(mode).colorScheme;
+        final fill = WidgetStateProperty.resolveAs(decoration.fillColor!, {
+          if (!enabled) WidgetState.disabled,
+        });
         expect(
-          decoration.fillColor,
-          mode == AppThemeMode.light
-              ? (enabled ? const Color(0xffe4e4e4) : const Color(0xffd0d0d0))
-              : enabled
-              ? theme.surface
-              : theme.background,
+          fill,
+          enabled ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
         );
         if (enabled) {
-          expect(
-            BrockmannThemeData.contrast(ink, decoration.fillColor!),
-            greaterThan(7),
-          );
-          expect(decoration.prefixIconColor, theme.foreground);
+          expect(BrockmannThemeData.contrast(ink, fill), greaterThan(7));
+          expect(decoration.prefixIconColor, scheme.onSurfaceVariant);
           expect(
             (decoration.focusedBorder! as OutlineInputBorder).borderSide.color,
-            theme.accent,
+            scheme.primary,
           );
         }
         if (mode != AppThemeMode.light) {
-          expect(decoration.fillColor, isNot(Colors.white));
+          expect(fill, isNot(Colors.white));
           expect(
-            BrockmannThemeData.contrast(
-              decoration.hintStyle!.color!,
-              decoration.fillColor!,
-            ),
+            BrockmannThemeData.contrast(decoration.hintStyle!.color!, fill),
             greaterThan(3),
           );
         }
@@ -105,7 +98,7 @@ void main() {
       expect(
         BrockmannThemeData.contrast(
           decoration.errorStyle!.color!,
-          decoration.fillColor!,
+          WidgetStateProperty.resolveAs(decoration.fillColor!, {}),
         ),
         greaterThan(4.5),
       );

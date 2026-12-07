@@ -1,4 +1,5 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
 
 import 'campus_maps_page.dart';
 import 'frontend/schedule_calendar.dart';
@@ -213,28 +214,24 @@ class _SchedulePageState extends State<SchedulePage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  BrockmannText(
+                  AaText(
                     '${_date(lesson.start)}  ${_time(lesson.start)}–${_time(lesson.end)}',
-                    role: BrockmannType.caption,
-                    color: context.brockmann.secondary,
+                    role: AaType.caption,
+                    color: context.appearance.secondary,
                   ),
                   const SizedBox(height: 8),
-                  BrockmannText(
-                    lesson.subject,
-                    role: BrockmannType.heading,
-                    weight: 400,
-                  ),
+                  AaText(lesson.subject, role: AaType.heading, weight: 400),
                   if (lesson.type.isNotEmpty ||
                       lesson.location.isNotEmpty ||
                       lesson.teachers.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    BrockmannText(
+                    AaText(
                       [
                         lesson.type,
                         lesson.location,
                         lesson.teachers,
                       ].where((value) => value.isNotEmpty).join(' · '),
-                      color: context.brockmann.secondary,
+                      color: context.appearance.secondary,
                     ),
                   ],
                   if (lesson.location.isNotEmpty)
@@ -250,30 +247,30 @@ class _SchedulePageState extends State<SchedulePage> {
                       label: Text(tr(context, 'Найти аудиторию', 'Find room')),
                     ),
                   const SizedBox(height: 22),
-                  BrockmannText(
+                  AaText(
                     tr(
                       context,
                       'Подтверждённые Пульсом',
                       'Confirmed by Pulse',
                     ).toLowerCase(),
-                    role: BrockmannType.value,
+                    role: AaType.value,
                     weight: 400,
-                    color: context.brockmann.accent,
+                    color: context.appearance.accent,
                   ),
                   const SizedBox(height: 8),
                   if (confirmed.isEmpty)
-                    BrockmannText(
+                    AaText(
                       tr(context, 'Пока нет отметок', 'Nobody yet'),
-                      role: BrockmannType.caption,
-                      color: context.brockmann.secondary,
+                      role: AaType.caption,
+                      color: context.appearance.secondary,
                     )
                   else
                     for (final mark in confirmed)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: BrockmannText(
+                        child: AaText(
                           mark.accountLabel,
-                          role: BrockmannType.value,
+                          role: AaType.value,
                           weight: 400,
                         ),
                       ),
@@ -350,6 +347,33 @@ class _SchedulePageState extends State<SchedulePage> {
         .formatMediumDate(DateTime(_day.year, _day.month, _day.day));
     return Column(
       children: [
+        CampusCommandBar(
+          commands: [
+            CampusCommand(
+              icon: Icons.map_outlined,
+              label: tr(context, 'карты', 'maps'),
+              tooltip: tr(context, 'Карты кампусов', 'Campus maps'),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => CampusMapsPage(lessons: dailyLessons),
+                ),
+              ),
+            ),
+            CampusCommand(
+              icon: Icons.refresh_rounded,
+              label: tr(context, 'Обновить', 'Refresh'),
+              onPressed: groups.isEmpty || _loading
+                  ? null
+                  : () => _refresh(force: true),
+            ),
+            if (!_sameDay(_day, today))
+              CampusCommand(
+                icon: Icons.today_outlined,
+                label: tr(context, 'Сегодня', 'Today'),
+                onPressed: () => _selectDay(today),
+              ),
+          ],
+        ),
         Expanded(
           child: CampusRefresh(
             onRefresh: () => _refresh(force: true),
@@ -457,8 +481,7 @@ class _SchedulePageState extends State<SchedulePage> {
                       index++
                     ) ...[
                       if (index > 0) const SizedBox(height: 10),
-                      BrockmannFeather(
-                        index: index,
+                      AaRevealSlot(
                         child: _LessonRow(
                           lesson: dailyLessons[index],
                           confirmed: _confirmed(dailyLessons[index]),
@@ -502,33 +525,6 @@ class _SchedulePageState extends State<SchedulePage> {
             ),
           ),
         ),
-        CampusCommandBar(
-          commands: [
-            CampusCommand(
-              icon: Icons.map_outlined,
-              label: tr(context, 'карты', 'maps'),
-              tooltip: tr(context, 'Карты кампусов', 'Campus maps'),
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => CampusMapsPage(lessons: dailyLessons),
-                ),
-              ),
-            ),
-            CampusCommand(
-              icon: Icons.refresh_rounded,
-              label: tr(context, 'Обновить', 'Refresh'),
-              onPressed: groups.isEmpty || _loading
-                  ? null
-                  : () => _refresh(force: true),
-            ),
-            if (!_sameDay(_day, today))
-              CampusCommand(
-                icon: Icons.today_outlined,
-                label: tr(context, 'Сегодня', 'Today'),
-                onPressed: () => _selectDay(today),
-              ),
-          ],
-        ),
       ],
     );
   }
@@ -554,8 +550,8 @@ class _LessonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.brockmann;
-    return BrockmannPressable(
+    final t = context.appearance;
+    return AaPressable(
       label: '',
       excludeSemantics: false,
       onPressed: onTap,
@@ -567,7 +563,7 @@ class _LessonRow extends StatelessWidget {
             bottom: BorderSide(color: isCurrent ? t.accent : t.line),
           ),
         ),
-        child: BrockmannColumns(
+        child: AaResponsiveColumns(
           breakpoint: MediaQuery.textScalerOf(context).scale(16) > 22
               ? 600
               : 300,
@@ -577,29 +573,22 @@ class _LessonRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BrockmannText(
+                AaText(
                   time,
-                  role: BrockmannType.monoValue,
+                  role: AaType.monoValue,
                   color: isCurrent ? t.accentText : t.foreground,
                 ),
-                BrockmannText(
-                  endTime,
-                  role: BrockmannType.caption,
-                  color: t.secondary,
-                ),
+                AaText(endTime, role: AaType.caption, color: t.secondary),
               ],
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (isCurrent) ...[
-                  BrockmannBadge(
-                    label: tr(context, '● Сейчас', '● Now'),
-                    tone: BrockmannTone.accent,
-                  ),
+                  Chip(label: Text(tr(context, '● Сейчас', '● Now'))),
                   const SizedBox(height: 8),
                 ],
-                BrockmannText(lesson.subject, role: BrockmannType.heading),
+                AaText(lesson.subject, role: AaType.heading),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 16,
@@ -607,9 +596,9 @@ class _LessonRow extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (lesson.type.isNotEmpty)
-                      BrockmannText(
+                      AaText(
                         lesson.type,
-                        role: BrockmannType.caption,
+                        role: AaType.caption,
                         color: t.secondary,
                       ),
                     if (lesson.location.isNotEmpty)
@@ -620,11 +609,11 @@ class _LessonRow extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                BrockmannText(
+                AaText(
                   confirmed.isEmpty
                       ? tr(context, 'Нет отметок', 'No confirmations')
                       : confirmed.map((mark) => mark.accountLabel).join(', '),
-                  role: BrockmannType.caption,
+                  role: AaType.caption,
                   color: confirmed.isEmpty ? t.secondary : t.accentText,
                 ),
               ],

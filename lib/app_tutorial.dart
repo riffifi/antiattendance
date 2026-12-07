@@ -1,4 +1,6 @@
-import 'package:brockmann/brockmann.dart';
+import 'app_haptics.dart';
+
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import 'campus_design.dart';
@@ -175,9 +177,7 @@ class _AppTutorialState extends State<AppTutorial> {
       await _store.saveInterfaceSounds(value);
       if (!mounted) return;
       setState(() => _sounds = value);
-      await BrockmannFeedbackScope.of(context)?.configure(
-        mode: value ? BrockmannSoundMode.subtle : BrockmannSoundMode.off,
-      );
+      AppHaptics.soundsEnabled = value;
     } catch (_) {
       if (mounted) {
         CampusNotice.show(
@@ -271,50 +271,6 @@ class _AppTutorialState extends State<AppTutorial> {
           ),
         ],
       ),
-      bottomNavigationBar: ColoredBox(
-        color: context.brockmann.background,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-            child: Wrap(
-              alignment: _step == 0
-                  ? WrapAlignment.end
-                  : WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 16,
-              runSpacing: 8,
-              children: [
-                if (_step > 0)
-                  CampusButton.text(
-                    onPressed: _finishing || _saving
-                        ? null
-                        : () => _pages.previousPage(
-                            duration: context.brockmann.pivotDuration(context),
-                            curve: Curves.easeOutCubic,
-                          ),
-                    child: Text(tr(context, 'Назад', 'Back')),
-                  ),
-                CampusButton.filled(
-                  onPressed: _finishing || _saving
-                      ? null
-                      : _step == steps.length - 1
-                      ? _finish
-                      : () => _pages.nextPage(
-                          duration: context.brockmann.pivotDuration(context),
-                          curve: Curves.easeOutCubic,
-                        ),
-                  child: Text(
-                    _step == steps.length - 1
-                        ? tr(context, 'Начать', 'Get started')
-                        : tr(context, 'Далее', 'Continue'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -322,10 +278,10 @@ class _AppTutorialState extends State<AppTutorial> {
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
             child: Semantics(
               liveRegion: true,
-              child: BrockmannText(
+              child: AaText(
                 '${_step + 1} / ${steps.length}',
-                role: BrockmannType.caption,
-                color: context.brockmann.secondary,
+                role: AaType.caption,
+                color: context.appearance.secondary,
               ),
             ),
           ),
@@ -337,12 +293,9 @@ class _AppTutorialState extends State<AppTutorial> {
               itemBuilder: (context, i) => ListView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                 children: [
-                  BrockmannText(
-                    steps[i].$1.toLowerCase(),
-                    role: BrockmannType.title,
-                  ),
+                  AaText(steps[i].$1.toLowerCase(), role: AaType.title),
                   const SizedBox(height: 24),
-                  BrockmannText(steps[i].$2),
+                  AaText(steps[i].$2),
                   if (i == 0) ...[
                     const SizedBox(height: 24),
                     CampusListItem(
@@ -379,6 +332,56 @@ class _AppTutorialState extends State<AppTutorial> {
                       ),
                     ),
                   ],
+                  ColoredBox(
+                    color: context.appearance.background,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                        child: Wrap(
+                          alignment: _step == 0
+                              ? WrapAlignment.end
+                              : WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 16,
+                          runSpacing: 8,
+                          children: [
+                            if (_step > 0)
+                              CampusButton.text(
+                                onPressed: _finishing || _saving
+                                    ? null
+                                    : () => _pages.previousPage(
+                                        duration: context.appearance.duration(
+                                          context,
+                                          180,
+                                        ),
+                                        curve: Curves.easeOutCubic,
+                                      ),
+                                child: Text(tr(context, 'Назад', 'Back')),
+                              ),
+                            CampusButton.filled(
+                              onPressed: _finishing || _saving
+                                  ? null
+                                  : _step == steps.length - 1
+                                  ? _finish
+                                  : () => _pages.nextPage(
+                                      duration: context.appearance.duration(
+                                        context,
+                                        180,
+                                      ),
+                                      curve: Curves.easeOutCubic,
+                                    ),
+                              child: Text(
+                                _step == steps.length - 1
+                                    ? tr(context, 'Начать', 'Get started')
+                                    : tr(context, 'Далее', 'Continue'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

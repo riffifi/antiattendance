@@ -1,4 +1,4 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
 import 'dart:collection';
@@ -326,7 +326,7 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
     if (_entries.any((e) => !e.saved)) {
       final close = await showExpressiveDialog<bool>(
         context: context,
-        builder: (context) => BrockmannDialog(
+        builder: (context) => AlertDialog(
           scrollable: true,
           title: Text(
             tr(
@@ -335,7 +335,7 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
               'Finish adding accounts?',
             ).toLowerCase(),
           ),
-          content: BrockmannText(
+          content: AaText(
             tr(
               context,
               'Сохранённые аккаунты останутся. Незавершённые входы будут закрыты.',
@@ -377,11 +377,11 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
             child: SizedBox.expand(
               child: Center(
                 child: entry.approved
-                    ? BrockmannText(
+                    ? AaText(
                         tr(context, 'Готово', 'Done'),
-                        role: BrockmannType.display,
+                        role: AaType.display,
                         weight: 400,
-                        color: context.brockmann.accent,
+                        color: context.appearance.accent,
                       )
                     : entry.qr != null
                     ? Container(
@@ -395,7 +395,7 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
                       )
                     : entry.error != null
                     ? Text(tr(context, 'Повторить', 'Retry'))
-                    : const BrockmannProgress(label: ''),
+                    : const CircularProgressIndicator(strokeWidth: 2),
               ),
             ),
           ),
@@ -565,9 +565,9 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            BrockmannText(
+                            AaText(
                               tr(context, 'Вход по QR-коду', 'Sign in with QR'),
-                              role: BrockmannType.heading,
+                              role: AaType.heading,
                               weight: 400,
                             ),
                             const SizedBox(height: 24),
@@ -582,7 +582,7 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
                                 ),
                               )
                             else ...[
-                              const BrockmannProgress(label: ''),
+                              const CircularProgressIndicator(strokeWidth: 2),
                               const SizedBox(height: 12),
                               Text(
                                 tr(

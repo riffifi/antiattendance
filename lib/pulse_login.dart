@@ -1,7 +1,8 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
@@ -124,10 +125,10 @@ class _PulseLoginPageState extends State<PulseLoginPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              BrockmannText(
+              AaText(
                 widget.accountLabel ??
                     tr(context, 'Вход по QR-коду', 'Sign in with QR'),
-                role: BrockmannType.heading,
+                role: AaType.heading,
                 weight: 400,
                 textAlign: TextAlign.center,
               ),
@@ -297,11 +298,11 @@ class _PulseLoginPageState extends State<PulseLoginPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BrockmannText(
+          AaText(
             tr(context, 'Проверка входа', 'Sign-in check').toLowerCase(),
-            role: BrockmannType.heading,
+            role: AaType.heading,
             weight: 400,
-            color: context.brockmann.accent,
+            color: context.appearance.accent,
           ),
           const SizedBox(height: 12),
           Text('GetMeInfo: ${_sessionState?.name ?? 'waiting'}'),

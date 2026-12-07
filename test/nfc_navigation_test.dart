@@ -48,25 +48,25 @@ void main() {
     await tester.pumpAndSettle();
     final bar = find.byType(CampusNavigation);
     await tester.ensureVisible(
-      find.descendant(of: bar, matching: find.text('passes')),
+      find.descendant(of: bar, matching: find.text('Passes')),
     );
-    await tester.tap(find.descendant(of: bar, matching: find.text('passes')));
+    await tester.tap(find.descendant(of: bar, matching: find.text('Passes')));
     await tester.pumpAndSettle();
     expect(find.byType(NfcPassPage), findsOneWidget);
     expect(find.byTooltip('Enroll passes'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.ensureVisible(
-      find.descendant(of: bar, matching: find.text('attendance')),
+      find.descendant(of: bar, matching: find.text('Attendance')),
     );
     await tester.tap(
-      find.descendant(of: bar, matching: find.text('attendance')),
+      find.descendant(of: bar, matching: find.text('Attendance')),
     );
     await tester.pump(const Duration(milliseconds: 20));
     expect(calls, contains('stop'));
     await tester.ensureVisible(
-      find.descendant(of: bar, matching: find.text('passes')),
+      find.descendant(of: bar, matching: find.text('Passes')),
     );
-    await tester.tap(find.descendant(of: bar, matching: find.text('passes')));
+    await tester.tap(find.descendant(of: bar, matching: find.text('Passes')));
     await tester.pumpAndSettle();
     expect(find.byType(NfcPassPage), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -110,7 +110,9 @@ void main() {
         .onSelected(2);
     await tester.pumpAndSettle();
     calls.clear();
-    await tester.tap(find.byType(NavigationDestination).at(3));
+    await tester.tap(find.byType(PopupMenuButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(calls, contains('stop'));

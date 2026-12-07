@@ -1,4 +1,5 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import 'campus_design.dart';
@@ -87,12 +88,12 @@ class _ServerTodayPageState extends State<ServerTodayPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    BrockmannText(
+                    AaText(
                       '${lesson['start']}–${lesson['end']} · ${lesson['subject']}',
-                      role: BrockmannType.body,
+                      role: AaType.body,
                     ),
                     const SizedBox(height: 6),
-                    BrockmannText(
+                    AaText(
                       summary.mark(lesson) == null
                           ? lesson['state'] == 'future'
                                 ? tr(context, 'Позже сегодня', 'Later today')
@@ -101,10 +102,10 @@ class _ServerTodayPageState extends State<ServerTodayPage> {
                               context,
                               '${summary.mark(lesson)?['message'] ?? summary.mark(lesson)?['state'] ?? '—'}',
                             ),
-                      role: BrockmannType.caption,
+                      role: AaType.caption,
                       color: summary.confirmed(lesson)
-                          ? context.brockmann.accentText
-                          : context.brockmann.secondary,
+                          ? context.appearance.accentText
+                          : context.appearance.secondary,
                     ),
                   ],
                 ),
@@ -156,28 +157,28 @@ class _ServerTodayPageState extends State<ServerTodayPage> {
           message: trMessage(context, '${_data!['schedule_error']}'),
         ),
       if (_data != null) ...[
-        BrockmannText(
+        AaText(
           [
             _data!['group_name'],
             _data!['date'],
           ].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
-          role: BrockmannType.value,
+          role: AaType.value,
         ),
         if (lessons.isNotEmpty) ...[
           const SizedBox(height: 12),
-          BrockmannText(
+          AaText(
             classCountLabel(context, lessons.length),
-            color: context.brockmann.secondary,
+            color: context.appearance.secondary,
           ),
           const SizedBox(height: 16),
-          BrockmannText(
+          AaText(
             tr(
               context,
               'Раскройте имя, чтобы увидеть занятия. «—» означает, что результата пока нет.',
               'Open a name to see classes. “—” means no result is available yet.',
             ),
-            role: BrockmannType.caption,
-            color: context.brockmann.secondary,
+            role: AaType.caption,
+            color: context.appearance.secondary,
           ),
         ],
         if (lessons.isEmpty && _data?['schedule_error'] == null)
@@ -220,7 +221,7 @@ class _ServerTodayPageState extends State<ServerTodayPage> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
-          BrockmannSegmentedControl<bool>(
+          AaSegments<bool>(
             value: _attentionOnly,
             options: const [false, true],
             labelFor: (attentionOnly) => attentionOnly

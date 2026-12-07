@@ -1,4 +1,4 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 /// A single reading column and spacing rhythm for feature screens.
@@ -36,9 +36,9 @@ class AaEmptyState extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BrockmannText(title, role: BrockmannType.heading),
+        AaText(title, role: AaType.heading),
         const SizedBox(height: 12),
-        BrockmannText(detail, color: context.brockmann.secondary),
+        AaText(detail, color: context.appearance.secondary),
         if (action != null) ...[const SizedBox(height: 24), action!],
       ],
     ),
@@ -67,11 +67,11 @@ class AaSectionHeading extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: BrockmannText(
+          child: AaText(
             lowercase ? title.toLowerCase() : title,
-            role: BrockmannType.value,
+            role: AaType.value,
             weight: 400,
-            color: context.brockmann.secondary,
+            color: context.appearance.secondary,
           ),
         ),
         ?action,

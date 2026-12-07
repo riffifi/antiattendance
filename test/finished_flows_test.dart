@@ -1,3 +1,5 @@
+import 'package:antiattendance/frontend/material_controls.dart';
+
 import 'dart:convert';
 
 import 'package:antiattendance/aa_id.dart';
@@ -10,7 +12,6 @@ import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_profile_page.dart';
 import 'package:antiattendance/server_schedule_page.dart';
 import 'package:antiattendance/server_sessions.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,13 +111,28 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 4; i++) {
-      await tester.tap(find.text('Continue'));
+    Future<void> tapStep(String label) async {
+      final scroll = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text(label),
+        180,
+        scrollable: scroll,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+
+    for (var i = 0; i < 4; i++) {
+      await tapStep('Continue');
+    }
+    await tapStep('Get started');
     expect(finished, 1);
   });
 
@@ -165,7 +181,7 @@ void main() {
       ),
     );
     await settleNetwork(tester);
-    tester.widget<BrockmannPicker>(find.byType(BrockmannPicker)).onChanged!(1);
+    tester.widget<AaPicker>(find.byType(AaPicker)).onChanged!(1);
     await tester.pumpAndSettle();
     expect(find.text('Other day class'), findsOneWidget);
     final pending = key.currentState!.refresh();
@@ -266,7 +282,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(CampusTextField).first, 'Alex New');
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Save'));
+      await tester.tap(find.byTooltip('Save'));
       await settleNetwork(tester);
       expect(bodies, [
         {'label': 'Alex New'},
@@ -317,11 +333,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(CampusTextField).last, 'alex_new');
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Save'));
+      await tester.tap(find.byTooltip('Save'));
       await settleNetwork(tester);
       expect(usernameWrites, 1);
       expect(refreshes, 1);
-      await tester.tap(find.bySemanticsLabel('Save'));
+      await tester.tap(find.byTooltip('Save'));
       await settleNetwork(tester);
       expect(usernameWrites, 1);
       expect(refreshes, 2);

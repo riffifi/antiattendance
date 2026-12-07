@@ -1,7 +1,8 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 import 'dart:io';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -221,31 +222,31 @@ class _UpdatesPageState extends State<UpdatesPage> {
                       ),
                     )
                   else if (available)
-                    BrockmannText(release.tag, role: BrockmannType.heading),
+                    AaText(release.tag, role: AaType.heading),
                   if (!updates.checking) ...[
                     const SizedBox(height: 8),
-                    BrockmannText(_updateStatus(updates)),
+                    AaText(_updateStatus(updates)),
                   ],
                   if (updates.installedVersion != null) ...[
                     const SizedBox(height: 8),
-                    BrockmannText(
+                    AaText(
                       trf(
                         context,
                         'Установлена версия {version}',
                         'Installed: {version}',
                         {'version': updates.installedVersion!},
                       ),
-                      role: BrockmannType.caption,
-                      color: context.brockmann.secondary,
+                      role: AaType.caption,
+                      color: context.appearance.secondary,
                     ),
                   ],
                   if (release?.publishedAt != null) ...[
                     const SizedBox(height: 4),
-                    BrockmannText(
+                    AaText(
                       MaterialLocalizations.of(context)
                           .formatMediumDate(release!.publishedAt!.toLocal()),
-                      role: BrockmannType.caption,
-                      color: context.brockmann.secondary,
+                      role: AaType.caption,
+                      color: context.appearance.secondary,
                     ),
                   ],
                   if (_downloading) ...[
@@ -257,9 +258,9 @@ class _UpdatesPageState extends State<UpdatesPage> {
                       padding: const EdgeInsets.only(top: 12),
                       child: Semantics(
                         liveRegion: true,
-                        child: BrockmannText(
+                        child: AaText(
                           _downloadError!,
-                          color: context.brockmann.danger,
+                          color: context.appearance.danger,
                         ),
                       ),
                     ),
@@ -346,11 +347,11 @@ class ReleaseNotes extends StatelessWidget {
                 .replaceAll(RegExp(r'^[-*]\s+', multiLine: true), '• ')
                 .replaceAll('**', ''),
             style: block.startsWith('#')
-                ? BrockmannType.value.style(
-                    color: context.brockmann.foreground,
+                ? AaType.value.style(
+                    color: context.appearance.foreground,
                     weight: 400,
                   )
-                : BrockmannType.body.style(color: context.brockmann.foreground),
+                : AaType.body.style(color: context.appearance.foreground),
           ),
         ),
     ],

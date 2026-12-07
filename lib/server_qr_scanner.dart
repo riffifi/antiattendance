@@ -1,6 +1,9 @@
+import 'app_haptics.dart';
+
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -55,9 +58,9 @@ class _ServerQrScannerState extends State<ServerQrScanner>
   void _updated() {
     if (!mounted) return;
     if (_queue.blocked && !_blocked) {
-      BrockmannFeedbackScope.play(context, BrockmannSound.reject);
+      AppHaptics.selection();
     } else if (_queue.confirmed > _confirmed) {
-      BrockmannFeedbackScope.play(context, BrockmannSound.confirm);
+      AppHaptics.selection();
     }
     _confirmed = _queue.confirmed;
     _blocked = _queue.blocked;
@@ -108,31 +111,33 @@ class _ServerQrScannerState extends State<ServerQrScanner>
           label: tr(context, 'Закрыть', 'Close'),
           onPressed: _queue.processing ? null : _close,
         ),
-      ),
-      bottomNavigationBar: CampusCommandBar(
-        commands: [
-          CampusCommand(
-            icon: _torch
-                ? Icons.flashlight_off_rounded
-                : Icons.flashlight_on_rounded,
-            label: tr(context, 'Фонарик', 'Flashlight'),
-            onPressed: () async {
-              try {
-                await _camera.toggleTorch();
-                if (mounted) setState(() => _torch = !_torch);
-              } catch (_) {}
-            },
-          ),
-          if (_queue.blocked && _queue.canRetry)
-            CampusCommand(
-              icon: Icons.refresh_rounded,
-              label: tr(context, 'Повторить', 'Retry'),
-              onPressed: _queue.processing ? null : _queue.retry,
-            ),
-          CampusCommand(
-            icon: Icons.check_rounded,
-            label: tr(context, 'Готово', 'Done'),
-            onPressed: _queue.processing ? null : _close,
+        actions: [
+          CampusCommandMenu(
+            commands: [
+              CampusCommand(
+                icon: _torch
+                    ? Icons.flashlight_off_rounded
+                    : Icons.flashlight_on_rounded,
+                label: tr(context, 'Фонарик', 'Flashlight'),
+                onPressed: () async {
+                  try {
+                    await _camera.toggleTorch();
+                    if (mounted) setState(() => _torch = !_torch);
+                  } catch (_) {}
+                },
+              ),
+              if (_queue.blocked && _queue.canRetry)
+                CampusCommand(
+                  icon: Icons.refresh_rounded,
+                  label: tr(context, 'Повторить', 'Retry'),
+                  onPressed: _queue.processing ? null : _queue.retry,
+                ),
+              CampusCommand(
+                icon: Icons.check_rounded,
+                label: tr(context, 'Готово', 'Done'),
+                onPressed: _queue.processing ? null : _close,
+              ),
+            ],
           ),
         ],
       ),
@@ -172,11 +177,11 @@ class _ServerQrScannerState extends State<ServerQrScanner>
                         }
                       },
                       errorBuilder: (context, _) => ColoredBox(
-                        color: context.brockmann.surface,
+                        color: context.appearance.surface,
                         child: Center(
                           child: Padding(
                             padding: const EdgeInsets.all(24),
-                            child: BrockmannText(
+                            child: AaText(
                               tr(
                                 context,
                                 'Камера недоступна. Вернитесь и вставьте ссылку.',
@@ -217,15 +222,15 @@ class _ServerQrScannerState extends State<ServerQrScanner>
                                 'total': widget.people.length,
                               },
                             ),
-                      role: BrockmannType.value,
+                      role: AaType.value,
                     ),
                   ),
                   if (_queue.processing) const CampusProgress.linear(),
                   if (_queue.checkingResults)
-                    BrockmannText(
+                    AaText(
                       tr(context, 'Проверяем отметки…', 'Checking attendance…'),
-                      role: BrockmannType.caption,
-                      color: context.brockmann.secondary,
+                      role: AaType.caption,
+                      color: context.appearance.secondary,
                     ),
                   if (_hint != null)
                     ServerMessage(message: _hint!, isError: false),
@@ -245,13 +250,13 @@ class _ServerQrScannerState extends State<ServerQrScanner>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          BrockmannText(
+                          AaText(
                             '${person['label'] ?? person['username'] ?? '—'}',
                           ),
-                          BrockmannText(
+                          AaText(
                             _personStatus(person),
-                            role: BrockmannType.caption,
-                            color: context.brockmann.secondary,
+                            role: AaType.caption,
+                            color: context.appearance.secondary,
                           ),
                         ],
                       ),

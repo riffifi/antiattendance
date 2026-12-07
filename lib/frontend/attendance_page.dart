@@ -1,4 +1,4 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import '../accounts.dart';
@@ -170,15 +170,15 @@ class _AttendancePageState extends State<AttendancePage> {
                   if (expired > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
-                      child: BrockmannText(
+                      child: AaText(
                         trf(
                           context,
                           'Нужен повторный вход: {count}',
                           'Sign-in needed: {count}',
                           {'count': expired},
                         ),
-                        role: BrockmannType.caption,
-                        color: context.brockmann.danger,
+                        role: AaType.caption,
+                        color: context.appearance.danger,
                       ),
                     ),
                 ],
@@ -268,13 +268,13 @@ class _AttendancePageState extends State<AttendancePage> {
                   if (widget.submitting) ...[
                     const SizedBox(height: 12),
                     const CampusProgress.linear(),
-                    BrockmannText(
+                    AaText(
                       tr(
                         context,
                         'Отправляем отметки…',
                         'Submitting attendance…',
                       ),
-                      role: BrockmannType.caption,
+                      role: AaType.caption,
                     ),
                   ],
                   if (visible.isEmpty)
@@ -300,8 +300,7 @@ class _AttendancePageState extends State<AttendancePage> {
               itemCount: visible.length,
               itemBuilder: (context, index) {
                 final account = visible[index];
-                return BrockmannFeather(
-                  index: index,
+                return AaRevealSlot(
                   child: AttendanceAccountRow(
                     key: ValueKey(account.id),
                     account: account,

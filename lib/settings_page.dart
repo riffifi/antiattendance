@@ -1,4 +1,6 @@
-import 'package:brockmann/brockmann.dart';
+import 'app_haptics.dart';
+
+import 'package:antiattendance/frontend/typography.dart';
 
 import 'updates_page.dart';
 import 'alert_settings_page.dart';
@@ -423,9 +425,7 @@ class _SettingsPageState extends State<SettingsPage> {
       await widget.store.saveInterfaceSounds(value);
       if (mounted) {
         setState(() => _sounds = value);
-        await BrockmannFeedbackScope.of(context)?.configure(
-          mode: value ? BrockmannSoundMode.subtle : BrockmannSoundMode.off,
-        );
+        AppHaptics.soundsEnabled = value;
       }
     } catch (_) {
       if (mounted) _saveAppearanceError();
@@ -524,14 +524,14 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: BrockmannText(
+                child: AaText(
                   tr(
                     context,
                     'С сервера загружаются только аккаунты и пропуска выбранной группы.',
                     'Only the selected group’s accounts and passes are fetched from the server.',
                   ),
-                  role: BrockmannType.caption,
-                  color: context.brockmann.secondary,
+                  role: AaType.caption,
+                  color: context.appearance.secondary,
                 ),
               ),
             ],
@@ -784,10 +784,10 @@ class _SettingsChoicePageState extends State<_SettingsChoicePage> {
               showDivider: false,
               headline: option.title,
               trailing: option.selected
-                  ? BrockmannGlyph(
-                      BrockmannIcon.check,
+                  ? Icon(
+                      Icons.check_rounded,
                       size: 20,
-                      color: context.brockmann.accent,
+                      color: context.appearance.accent,
                     )
                   : null,
               onTap: option.enabled && !_choosing

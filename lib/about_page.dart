@@ -1,8 +1,8 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
 
 import 'campus_design.dart';
 import 'about_logo.dart';
-import 'frontend/command_bar.dart';
 import 'frontend/page_layout.dart';
 
 import 'dart:async';
@@ -58,17 +58,17 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   Widget _identity(BuildContext context) {
-    final t = context.brockmann;
+    final t = context.appearance;
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BrockmannText('AntiAttendance', role: BrockmannType.heading),
+        AaText('AntiAttendance', role: AaType.heading),
         const SizedBox(height: 8),
         FutureBuilder<String?>(
           future: _version,
-          builder: (context, snapshot) => BrockmannText(
+          builder: (context, snapshot) => AaText(
             snapshot.data == null ? '—' : 'v${snapshot.data}',
-            role: BrockmannType.monoValue,
+            role: AaType.monoValue,
             color: t.secondary,
           ),
         ),
@@ -98,13 +98,13 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
-    appBar: CampusAppBar(title: Text(tr(context, 'О приложении', 'About'))),
-    bottomNavigationBar: CampusCommandBar(
-      commands: [
-        CampusCommand(
-          icon: Icons.link_rounded,
-          label: 'GitHub',
+    appBar: CampusAppBar(
+      title: Text(tr(context, 'О приложении', 'About')),
+      actions: [
+        IconButton.filledTonal(
           onPressed: _openRepository,
+          tooltip: 'GitHub',
+          icon: const Icon(Icons.link_rounded),
         ),
       ],
     ),
@@ -112,11 +112,10 @@ class _AboutPageState extends State<AboutPage> {
       child: ListView(
         padding: AaPageLayout.insets(context),
         children: [
-          BrockmannFeather(index: 0, child: _identity(context)),
+          AaRevealSlot(child: _identity(context)),
           const SizedBox(height: 28),
-          BrockmannFeather(
-            index: 1,
-            child: BrockmannText(
+          AaRevealSlot(
+            child: AaText(
               tr(
                 context,
                 'Пульс и расписание — в одном месте.',
@@ -125,30 +124,29 @@ class _AboutPageState extends State<AboutPage> {
             ),
           ),
           const SizedBox(height: 32),
-          BrockmannFeather(
-            index: 2,
+          AaRevealSlot(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BrockmannText(
+                AaText(
                   tr(context, 'Исходный код', 'Source code'),
-                  role: BrockmannType.value,
+                  role: AaType.value,
                   weight: 400,
-                  color: context.brockmann.accent,
+                  color: context.appearance.accent,
                 ),
                 const SizedBox(height: 8),
-                BrockmannPressable(
+                AaPressable(
                   label: 'riffifi/antiattendance',
                   onPressed: _openRepository,
                   builder: (context, pressed) => ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: BrockmannText(
+                      child: AaText(
                         'riffifi/antiattendance',
                         color: pressed
-                            ? context.brockmann.foreground
-                            : context.brockmann.accentText,
+                            ? context.appearance.foreground
+                            : context.appearance.accentText,
                       ),
                     ),
                   ),
@@ -157,16 +155,15 @@ class _AboutPageState extends State<AboutPage> {
             ),
           ),
           const SizedBox(height: 24),
-          BrockmannFeather(
-            index: 3,
-            child: BrockmannText(
+          AaRevealSlot(
+            child: AaText(
               tr(
                 context,
                 'Пароли не сохраняются. Приложение не является официальным сервисом МИРЭА.',
                 'Passwords are not saved. This is not an official MIREA app.',
               ),
-              role: BrockmannType.body,
-              color: context.brockmann.secondary,
+              role: AaType.body,
+              color: context.appearance.secondary,
             ),
           ),
         ],

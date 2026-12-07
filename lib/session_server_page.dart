@@ -1,6 +1,7 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -128,7 +129,7 @@ class _SessionServerPageState extends State<SessionServerPage> {
     builder: (context, state, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BrockmannText(
+        AaText(
           state.running
               ? tr(context, 'Синхронизация…', 'Synchronizing…')
               : state.failed
@@ -150,18 +151,18 @@ class _SessionServerPageState extends State<SessionServerPage> {
           title: tr(context, 'Подробности', 'Details'),
           children: [
             if (state.pending > 0)
-              BrockmannText(
+              AaText(
                 trf(
                   context,
                   'Ожидает отправки: {count}',
                   'Waiting to upload: {count}',
                   {'count': state.pending},
                 ),
-                role: BrockmannType.caption,
-                color: context.brockmann.secondary,
+                role: AaType.caption,
+                color: context.appearance.secondary,
               ),
             if (state.lastSuccess != null)
-              BrockmannText(
+              AaText(
                 trf(
                   context,
                   'Последняя синхронизация: {time}',
@@ -172,15 +173,15 @@ class _SessionServerPageState extends State<SessionServerPage> {
                     ),
                   },
                 ),
-                role: BrockmannType.caption,
-                color: context.brockmann.secondary,
+                role: AaType.caption,
+                color: context.appearance.secondary,
               ),
-            BrockmannText(
+            AaText(
               trf(context, 'Аккаунтов: {count}', 'Accounts: {count}', {
                 'count': server.accounts.length,
               }),
-              role: BrockmannType.caption,
-              color: context.brockmann.secondary,
+              role: AaType.caption,
+              color: context.appearance.secondary,
             ),
           ],
         ),
@@ -236,37 +237,6 @@ class _SessionServerPageState extends State<SessionServerPage> {
         appBar: CampusAppBar(
           title: Text(tr(context, 'Сервер сессий', 'Session server')),
         ),
-        bottomNavigationBar: ValueListenableBuilder<SessionSyncStatus>(
-          valueListenable: SessionAutoSync.status,
-          builder: (context, state, _) => CampusCommandBar(
-            commands: [
-              if (server == null)
-                CampusCommand(
-                  icon: Icons.link_rounded,
-                  label: tr(context, 'Подключить', 'Connect'),
-                  onPressed: !_ready || _busy || _url.text.trim().isEmpty
-                      ? null
-                      : _connect,
-                ),
-              if (server != null) ...[
-                CampusCommand(
-                  icon: Icons.sync_rounded,
-                  label: tr(context, 'Синхронизировать сейчас', 'Sync now'),
-                  onPressed: _busy || state.running
-                      ? null
-                      : SessionAutoSync.request,
-                ),
-                CampusCommand(
-                  icon: Icons.open_in_new_rounded,
-                  label: tr(context, 'Открыть сайт', 'Open website'),
-                  onPressed: _busy || _opening
-                      ? null
-                      : () => _openWebsite(server),
-                ),
-              ],
-            ],
-          ),
-        ),
         body: CampusPageBody(
           child: ListView(
             padding: AaPageLayout.insets(context).copyWith(
@@ -277,36 +247,43 @@ class _SessionServerPageState extends State<SessionServerPage> {
             children: [
               if (!_ready || _busy) const CampusProgress.compact(),
               if (server == null) ...[
-                BrockmannText(
+                AaText(
                   tr(
                     context,
                     'Подключите общий сервер',
                     'Connect your shared server',
                   ),
-                  role: BrockmannType.heading,
+                  role: AaType.heading,
                 ),
                 const SizedBox(height: 12),
-                BrockmannText(
+                AaText(
                   tr(
                     context,
                     'Введите адрес сервера для синхронизации аккаунтов и пропусков.',
                     'Enter your server address to synchronize accounts and passes.',
                   ),
-                  color: context.brockmann.secondary,
+                  color: context.appearance.secondary,
                 ),
                 const SizedBox(height: 24),
                 _address(context),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CampusButton.filled(
+                    onPressed: !_ready || _busy || _url.text.trim().isEmpty
+                        ? null
+                        : _connect,
+                    child: Text(tr(context, 'Подключить', 'Connect')),
+                  ),
+                ),
               ] else ...[
-                BrockmannText(
+                AaText(
                   tr(context, 'Сервер настроен', 'Server configured'),
-                  role: BrockmannType.caption,
-                  color: context.brockmann.secondary,
+                  role: AaType.caption,
+                  color: context.appearance.secondary,
                 ),
                 const SizedBox(height: 8),
-                BrockmannText(
-                  server.base.authority,
-                  role: BrockmannType.heading,
-                ),
+                AaText(server.base.authority, role: AaType.heading),
                 const SizedBox(height: 16),
                 _status(context, server),
                 const SizedBox(height: 12),
@@ -320,14 +297,14 @@ class _SessionServerPageState extends State<SessionServerPage> {
                   children: [
                     _address(context),
                     const SizedBox(height: 12),
-                    BrockmannText(
+                    AaText(
                       tr(
                         context,
                         'Ваш AA ID определяет доступные аккаунты и разрешения на пропуска.',
                         'Your AA ID determines which accounts and pass permissions are available.',
                       ),
-                      role: BrockmannType.caption,
-                      color: context.brockmann.secondary,
+                      role: AaType.caption,
+                      color: context.appearance.secondary,
                     ),
                     const SizedBox(height: 16),
                     Wrap(
@@ -357,6 +334,35 @@ class _SessionServerPageState extends State<SessionServerPage> {
                             ),
                           ),
                         ),
+                        ValueListenableBuilder<SessionSyncStatus>(
+                          valueListenable: SessionAutoSync.status,
+                          builder: (context, state, _) => CampusCommandBar(
+                            commands: [
+                              CampusCommand(
+                                icon: Icons.sync_rounded,
+                                label: tr(
+                                  context,
+                                  'Синхронизировать сейчас',
+                                  'Sync now',
+                                ),
+                                onPressed: _busy || state.running
+                                    ? null
+                                    : SessionAutoSync.request,
+                              ),
+                              CampusCommand(
+                                icon: Icons.open_in_new_rounded,
+                                label: tr(
+                                  context,
+                                  'Открыть сайт',
+                                  'Open website',
+                                ),
+                                onPressed: _busy || _opening
+                                    ? null
+                                    : () => _openWebsite(server),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -367,7 +373,7 @@ class _SessionServerPageState extends State<SessionServerPage> {
                   padding: const EdgeInsets.only(top: 16),
                   child: Semantics(
                     liveRegion: true,
-                    child: BrockmannText(
+                    child: AaText(
                       _error!,
                       color: Theme.of(context).colorScheme.error,
                     ),

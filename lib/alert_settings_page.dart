@@ -1,6 +1,7 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 
 import 'aa_id.dart';
@@ -185,7 +186,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage>
         padding: AaPageLayout.insets(context),
         children: [
           if (_error != null) ...[
-            BrockmannText(_error!, color: context.brockmann.danger),
+            AaText(_error!, color: context.appearance.danger),
             CampusButton.text(
               onPressed: _busy ? null : _load,
               child: Text(tr(context, 'Повторить', 'Retry')),
@@ -194,7 +195,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage>
           if (state == null && _currentScope != null && _error == null)
             const CampusProgress.compact(),
           if (_currentScope == null)
-            BrockmannText(
+            AaText(
               tr(
                 context,
                 'Войдите в AA ID, чтобы настроить уведомления.',
@@ -252,12 +253,9 @@ class _AlertSettingsPageState extends State<AlertSettingsPage>
               (v) => _save(prefs.copyWith(signIn: v)),
             ),
             const SizedBox(height: 24),
-            BrockmannText(
-              tr(context, 'Доставка', 'Delivery'),
-              role: BrockmannType.heading,
-            ),
+            AaText(tr(context, 'Доставка', 'Delivery'), role: AaType.heading),
             const SizedBox(height: 12),
-            BrockmannText(
+            AaText(
               state.permission
                   ? tr(
                       context,
@@ -275,7 +273,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage>
               child: Text(tr(context, 'Настройки Android', 'Android settings')),
             ),
             if (prefs.classes && !state.exact) ...[
-              BrockmannText(
+              AaText(
                 tr(
                   context,
                   'Время напоминаний приблизительное. Для точного времени разрешите будильники и напоминания.',
@@ -288,14 +286,14 @@ class _AlertSettingsPageState extends State<AlertSettingsPage>
                 child: Text(tr(context, 'Точное время', 'Precise timing')),
               ),
             ],
-            BrockmannText(
+            AaText(
               tr(
                 context,
                 'Запросы проверяются периодически; в фоне возможна задержка. Напоминания о занятиях работают по сохранённому расписанию.',
                 'Requests are checked periodically and may arrive later in the background. Class reminders use the last saved schedule.',
               ),
-              role: BrockmannType.caption,
-              color: context.brockmann.secondary,
+              role: AaType.caption,
+              color: context.appearance.secondary,
             ),
             const SizedBox(height: 16),
             CampusButton.text(

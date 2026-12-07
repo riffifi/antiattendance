@@ -222,7 +222,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('посещаемость'), findsOneWidget);
+    expect(find.text('Посещаемость'), findsOneWidget);
     expect(find.byTooltip('Сканировать QR · 0'), findsOneWidget);
     expect(find.text('Режим очереди'), findsNothing);
     await tester.scrollUntilVisible(
@@ -367,8 +367,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('attendance'), findsOneWidget);
-    expect(find.text('your accounts'), findsOneWidget);
+    expect(find.text('Attendance'), findsOneWidget);
+    expect(find.text('Your accounts'), findsOneWidget);
     expect(find.text('Add'), findsOneWidget);
     // Sessions are never received from other phones any more.
     expect(find.text('Receive'), findsNothing);
@@ -482,10 +482,10 @@ void main() {
     final offset = position.pixels;
     expect(offset, greaterThan(0));
     final bar = find.byType(CampusNavigation);
-    await tester.tap(find.descendant(of: bar, matching: find.text('schedule')));
+    await tester.tap(find.descendant(of: bar, matching: find.text('Schedule')));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(of: bar, matching: find.text('attendance')),
+      find.descendant(of: bar, matching: find.text('Attendance')),
     );
     await tester.pumpAndSettle();
     expect(position.pixels, offset);

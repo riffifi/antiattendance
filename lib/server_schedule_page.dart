@@ -1,4 +1,5 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import 'campus_design.dart';
@@ -80,8 +81,11 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
     super.initState();
     final date = widget.initialDate;
     if (date != null) {
-      _weekMonday = DateTime.utc(date.year, date.month, date.day)
-          .subtract(Duration(days: date.weekday - 1));
+      _weekMonday = DateTime.utc(
+        date.year,
+        date.month,
+        date.day,
+      ).subtract(Duration(days: date.weekday - 1));
     }
     if (widget.active) refresh();
   }
@@ -233,6 +237,31 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
         : serverRows(days[_day]['lessons']);
     return Column(
       children: [
+        CampusCommandBar(
+          active: widget.active,
+          commands: [
+            CampusCommand(
+              icon: Icons.today_outlined,
+              label: tr(context, 'Сегодня', 'Today'),
+              onPressed: () {
+                setState(() {
+                  _week = 0;
+                });
+                refresh(goToToday: true);
+              },
+            ),
+            CampusCommand(
+              icon: Icons.map_outlined,
+              label: tr(context, 'Карты', 'Maps'),
+              onPressed: _openMap,
+            ),
+            CampusCommand(
+              icon: Icons.refresh_rounded,
+              label: tr(context, 'Обновить', 'Refresh'),
+              onPressed: _busy ? null : refresh,
+            ),
+          ],
+        ),
         Expanded(
           child: CampusRefresh(
             onRefresh: refresh,
@@ -267,7 +296,7 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
                     Expanded(
                       child: days.isEmpty
                           ? const SizedBox(height: 64)
-                          : BrockmannPicker(
+                          : AaPicker(
                               label: tr(context, 'День', 'Day'),
                               options: [
                                 for (final day in days)
@@ -315,36 +344,40 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
                   ServerMessage(message: '${_data!['schedule_error']}'),
                 if (days.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  for (final (i, lesson) in lessons.indexed)
-                    BrockmannFeather(
-                      index: i,
+                  for (final lesson in lessons)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                      ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            BrockmannText(
+                            AaText(
                               '${lesson['start']}–${lesson['end']}',
-                              role: BrockmannType.monoValue,
+                              role: AaType.monoValue,
                               color: lesson['state'] == 'now'
-                                  ? context.brockmann.accentText
-                                  : context.brockmann.secondary,
+                                  ? context.appearance.accentText
+                                  : context.appearance.secondary,
                             ),
                             const SizedBox(height: 8),
-                            BrockmannText(
+                            AaText(
                               '${lesson['subject']}',
-                              role: BrockmannType.heading,
+                              role: AaType.heading,
                             ),
                             const SizedBox(height: 8),
                             if ([lesson['type'], lesson['teacher']]
                                 .whereType<String>()
                                 .any((v) => v.trim().isNotEmpty))
-                              BrockmannText(
+                              AaText(
                                 [lesson['type'], lesson['teacher']]
                                     .whereType<String>()
                                     .where((v) => v.trim().isNotEmpty)
                                     .join(' · '),
-                                color: context.brockmann.secondary,
+                                color: context.appearance.secondary,
                               ),
                             if ('${lesson['location'] ?? ''}'.isNotEmpty)
                               CampusButton.text(
@@ -371,31 +404,6 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
               ],
             ),
           ),
-        ),
-        CampusCommandBar(
-          active: widget.active,
-          commands: [
-            CampusCommand(
-              icon: Icons.today_outlined,
-              label: tr(context, 'Сегодня', 'Today'),
-              onPressed: () {
-                setState(() {
-                  _week = 0;
-                });
-                refresh(goToToday: true);
-              },
-            ),
-            CampusCommand(
-              icon: Icons.map_outlined,
-              label: tr(context, 'Карты', 'Maps'),
-              onPressed: _openMap,
-            ),
-            CampusCommand(
-              icon: Icons.refresh_rounded,
-              label: tr(context, 'Обновить', 'Refresh'),
-              onPressed: _busy ? null : refresh,
-            ),
-          ],
         ),
       ],
     );

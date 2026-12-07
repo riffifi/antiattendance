@@ -120,8 +120,11 @@ void main() {
       await tester.pump();
       bool refreshEnabled() =>
           tester
-              .widget<TextButton>(
-                find.descendant(of: refresh, matching: find.byType(TextButton)),
+              .widget<FilledButton>(
+                find.descendant(
+                  of: refresh,
+                  matching: find.byType(FilledButton),
+                ),
               )
               .onPressed !=
           null;
@@ -281,7 +284,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(CampusNavigation),
-        matching: find.text('schedule'),
+        matching: find.text('Schedule'),
       ),
     );
     await tester.pumpAndSettle();

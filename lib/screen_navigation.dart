@@ -4,7 +4,7 @@ import 'app_haptics.dart';
 import 'campus_design.dart';
 import 'l10n.dart';
 
-/// Shared Material application frame with a dock on phones and rail on tablets.
+/// Shared Material application frame with a destination menu on phones and rail on tablets.
 /// The body keeps its identity across navigation and window-size changes.
 class ScreenNavigation extends StatefulWidget {
   const ScreenNavigation({
@@ -60,7 +60,6 @@ class _ScreenNavigationState extends State<ScreenNavigation> {
       Icons.settings_rounded,
       Icons.code_rounded,
     ];
-    final scheme = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 760;
     return Scaffold(
       appBar: AppBar(
@@ -78,6 +77,20 @@ class _ScreenNavigationState extends State<ScreenNavigation> {
           ],
         ),
         actions: [
+          if (!wide)
+            PopupMenuButton<int>(
+              tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+              icon: const Icon(Icons.menu_rounded),
+              onSelected: _select,
+              itemBuilder: (context) => [
+                for (final (index, label) in destinations.indexed)
+                  CheckedPopupMenuItem(
+                    value: index,
+                    checked: index == widget.selectedIndex,
+                    child: Text(label),
+                  ),
+              ],
+            ),
           GestureDetector(
             key: const ValueKey('app-diagnostics-gesture'),
             behavior: HitTestBehavior.opaque,
@@ -100,50 +113,31 @@ class _ScreenNavigationState extends State<ScreenNavigation> {
           ),
         ],
       ),
-      body: Row(
-        children: [
-          if (wide)
-            NavigationRail(
-              selectedIndex: widget.selectedIndex,
-              onDestinationSelected: _select,
-              labelType: NavigationRailLabelType.all,
-              destinations: [
-                for (final (index, label) in destinations.indexed)
-                  NavigationRailDestination(
-                    icon: Icon(icons[index]),
-                    selectedIcon: Icon(selectedIcons[index]),
-                    label: Text(label),
-                  ),
-              ],
-            ),
-          Expanded(key: const ValueKey('workspace-body'), child: widget.child),
-        ],
-      ),
-      bottomNavigationBar: wide
-          ? null
-          : SafeArea(
-              minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(26),
-                child: NavigationBar(
-                  height: 66,
-                  backgroundColor: scheme.surfaceContainer,
-                  indicatorColor: scheme.primaryContainer,
-                  labelBehavior:
-                      NavigationDestinationLabelBehavior.onlyShowSelected,
-                  selectedIndex: widget.selectedIndex,
-                  onDestinationSelected: _select,
-                  destinations: [
-                    for (final (index, label) in destinations.indexed)
-                      NavigationDestination(
-                        icon: Icon(icons[index]),
-                        selectedIcon: Icon(selectedIcons[index]),
-                        label: label,
-                      ),
-                  ],
-                ),
+      body: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            if (wide)
+              NavigationRail(
+                selectedIndex: widget.selectedIndex,
+                onDestinationSelected: _select,
+                labelType: NavigationRailLabelType.all,
+                destinations: [
+                  for (final (index, label) in destinations.indexed)
+                    NavigationRailDestination(
+                      icon: Icon(icons[index]),
+                      selectedIcon: Icon(selectedIcons[index]),
+                      label: Text(label),
+                    ),
+                ],
               ),
+            Expanded(
+              key: const ValueKey('workspace-body'),
+              child: widget.child,
             ),
+          ],
+        ),
+      ),
     );
   }
 }

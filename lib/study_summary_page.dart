@@ -1,6 +1,7 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:convert';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 
 import 'campus_design.dart';
@@ -66,18 +67,18 @@ class _StudySummaryPageState extends State<StudySummaryPage> {
           : ListView(
               padding: AaPageLayout.insets(context),
               children: [
-                BrockmannText(
+                AaText(
                   tr(
                     context,
                     'Сохранённые результаты AA и Пульса. Отсутствие результата не означает пропуск занятия.',
                     'Saved results from AA and Pulse. Missing results are not absences.',
                   ),
-                  role: BrockmannType.caption,
-                  color: context.brockmann.secondary,
+                  role: AaType.caption,
+                  color: context.appearance.secondary,
                 ),
                 const SizedBox(height: 16),
                 if (_summary == null)
-                  BrockmannText(
+                  AaText(
                     _failed
                         ? tr(
                             context,
@@ -91,14 +92,10 @@ class _StudySummaryPageState extends State<StudySummaryPage> {
                           ),
                   ),
                 if (_summary != null) ...[
-                  BrockmannText(
-                    '${_summary!['id']}',
-                    role: BrockmannType.value,
-                    weight: 400,
-                  ),
+                  AaText('${_summary!['id']}', role: AaType.value, weight: 400),
                   if (_summary!['updatedAt'] is int) ...[
                     const SizedBox(height: 8),
-                    BrockmannText(
+                    AaText(
                       trf(
                         context,
                         'Результаты сохранены: {time}',
@@ -108,8 +105,8 @@ class _StudySummaryPageState extends State<StudySummaryPage> {
                               '${MaterialLocalizations.of(context).formatShortDate(DateTime.fromMillisecondsSinceEpoch(_summary!['updatedAt'] as int))} ${TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch(_summary!['updatedAt'] as int)).format(context)}',
                         },
                       ),
-                      role: BrockmannType.caption,
-                      color: context.brockmann.secondary,
+                      role: AaType.caption,
+                      color: context.appearance.secondary,
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -119,34 +116,34 @@ class _StudySummaryPageState extends State<StudySummaryPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          BrockmannText(
+                          AaText(
                             '${person['name']}',
-                            role: BrockmannType.value,
+                            role: AaType.value,
                             weight: 400,
                           ),
                           const SizedBox(height: 4),
-                          BrockmannText(
+                          AaText(
                             '${person['counts']}',
-                            role: BrockmannType.monoValue,
-                            color: context.brockmann.secondary,
+                            role: AaType.monoValue,
+                            color: context.appearance.secondary,
                           ),
                           const SizedBox(height: 8),
                           for (final line in person['lines'] as List)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
-                              child: BrockmannText('$line'),
+                              child: AaText('$line'),
                             ),
                           if (person['sessionExpired'] == true ||
                               person['sessionExpiresAt'] is int &&
                                   (person['sessionExpiresAt'] as int) <=
                                       (_summary!['at'] as int))
-                            BrockmannText(
+                            AaText(
                               tr(
                                 context,
                                 'Нужно войти снова',
                                 'Sign-in needed',
                               ),
-                              color: context.brockmann.danger,
+                              color: context.appearance.danger,
                             ),
                         ],
                       ),

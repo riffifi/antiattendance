@@ -1,4 +1,4 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -459,7 +459,7 @@ class _DebugMenuPageState extends State<DebugMenuPage> {
             style: TextStyle(color: context.palette.muted),
           ),
           const SizedBox(height: 16),
-          if (_loading) const BrockmannProgress(label: ''),
+          if (_loading) const CircularProgressIndicator(strokeWidth: 2),
           if (_failed) ...[
             Text(
               tr(
@@ -575,11 +575,11 @@ class _PassTestingDialogState extends State<_PassTestingDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => BrockmannDialog(
+  Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: BrockmannText(
+    title: AaText(
       tr(context, 'Тестирование пропусков', 'Pass testing').toLowerCase(),
-      role: BrockmannType.heading,
+      role: AaType.heading,
       weight: 400,
     ),
     content: CampusTextField(

@@ -1,6 +1,7 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:io';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 
 import 'accounts.dart';
@@ -304,14 +305,14 @@ class _SessionRecoveryPageState extends State<SessionRecoveryPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          BrockmannText(
+                          AaText(
                             trf(
                               context,
                               'Готовы: {valid} · Требуют входа: {expired}',
                               'Ready: {valid} · Need sign-in: {expired}',
                               {'valid': valid, 'expired': expired},
                             ),
-                            role: BrockmannType.value,
+                            role: AaType.value,
                             weight: 400,
                           ),
                           const SizedBox(height: 8),

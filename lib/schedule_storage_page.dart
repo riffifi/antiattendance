@@ -1,4 +1,4 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import 'campus_design.dart';
@@ -57,7 +57,7 @@ class _ScheduleStoragePageState extends State<ScheduleStoragePage> {
     body: ListView(
       padding: AaPageLayout.insets(context),
       children: [
-        BrockmannText(
+        AaText(
           tr(
             context,
             'Сохранённые недели доступны без сети до 14 дней. Откройте расписание с доступом к сети, чтобы обновить его.',
@@ -79,12 +79,12 @@ class _ScheduleStoragePageState extends State<ScheduleStoragePage> {
                 'Saved weeks: {count}',
                 {'count': _weeks!},
               ),
-              role: BrockmannType.heading,
+              role: AaType.heading,
             ),
           ),
         const SizedBox(height: 24),
         if (_error != null) ...[
-          BrockmannText(_error!, color: context.brockmann.danger),
+          AaText(_error!, color: context.appearance.danger),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
@@ -104,14 +104,14 @@ class _ScheduleStoragePageState extends State<ScheduleStoragePage> {
           ),
         ),
         const SizedBox(height: 16),
-        BrockmannText(
+        AaText(
           tr(
             context,
             'Аккаунты, пропуска и настройки останутся. Сохранённые расписания всех групп будут удалены только с этого устройства.',
             'Accounts, passes and settings stay in place. Saved schedules for all groups are removed only from this device.',
           ),
-          role: BrockmannType.caption,
-          color: context.brockmann.secondary,
+          role: AaType.caption,
+          color: context.appearance.secondary,
         ),
       ],
     ),

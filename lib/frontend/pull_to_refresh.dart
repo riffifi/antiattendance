@@ -1,6 +1,7 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 
 import '../app_haptics.dart';
@@ -39,9 +40,9 @@ class _CampusRefreshState extends State<CampusRefresh> {
     if (status == RefreshIndicatorStatus.done ||
         status == RefreshIndicatorStatus.canceled) {
       _hide = Timer(
-        context.brockmann.motionReduced(context)
+        context.appearance.motionReduced(context)
             ? Duration.zero
-            : context.brockmann.duration(context, 140),
+            : context.appearance.duration(context, 140),
         () => _changed(null),
       );
     }
@@ -76,7 +77,7 @@ class _CampusRefreshState extends State<CampusRefresh> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.brockmann;
+    final t = context.appearance;
     final armed = _status == RefreshIndicatorStatus.armed;
     final refreshing =
         _status == RefreshIndicatorStatus.refresh ||
@@ -147,8 +148,8 @@ class _CampusRefreshState extends State<CampusRefresh> {
                                     child: AnimatedRotation(
                                       turns: armed ? .5 : 0,
                                       duration: duration,
-                                      child: BrockmannGlyph(
-                                        BrockmannIcon.arrowDown,
+                                      child: Icon(
+                                        Icons.arrow_downward_rounded,
                                         size: 16,
                                         color: t.accent,
                                       ),
@@ -156,9 +157,9 @@ class _CampusRefreshState extends State<CampusRefresh> {
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: BrockmannText(
+                                    child: AaText(
                                       label,
-                                      role: BrockmannType.caption,
+                                      role: AaType.caption,
                                       color: t.foreground,
                                     ),
                                   ),
@@ -166,7 +167,16 @@ class _CampusRefreshState extends State<CampusRefresh> {
                               ),
                               const SizedBox(height: 4),
                               if (_status == RefreshIndicatorStatus.refresh)
-                                BrockmannProgress(label: label)
+                                SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(
+                                    value:
+                                        MediaQuery.disableAnimationsOf(context)
+                                        ? .65
+                                        : null,
+                                    strokeWidth: 2,
+                                  ),
+                                )
                               else
                                 const SizedBox(height: 16),
                             ],

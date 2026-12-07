@@ -1,4 +1,4 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
@@ -18,12 +18,15 @@ Future<bool?> showWidgetPreview(BuildContext context, {required bool nfc}) =>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                BrockmannText(
-                  tr(context, 'Предпросмотр виджета', 'Widget preview')
-                      .toLowerCase(),
-                  role: BrockmannType.value,
+                AaText(
+                  tr(
+                    context,
+                    'Предпросмотр виджета',
+                    'Widget preview',
+                  ).toLowerCase(),
+                  role: AaType.value,
                   weight: 400,
-                  color: context.brockmann.accent,
+                  color: context.appearance.accent,
                 ),
                 const SizedBox(height: 20),
                 for (final small in [false, true])
@@ -80,9 +83,7 @@ class WidgetPreview extends StatelessWidget {
     width: compact ? 52 : 128,
     height: 52,
     padding: const EdgeInsets.symmetric(horizontal: 10),
-    decoration: BoxDecoration(
-      color: context.palette.paper,
-    ),
+    decoration: BoxDecoration(color: context.palette.paper),
     child: Row(
       mainAxisAlignment: compact
           ? MainAxisAlignment.center

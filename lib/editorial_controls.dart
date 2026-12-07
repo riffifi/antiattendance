@@ -1,10 +1,11 @@
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
-import 'package:brockmann/brockmann.dart';
 
 import 'app_haptics.dart';
 import 'icons/campus_icon.dart';
 
-/// App callback/semantic adapter over Brockmann's shared input foundation.
+/// App callback and semantics for shared input controls.
 class EditorialAction extends StatelessWidget {
   const EditorialAction({
     super.key,
@@ -20,7 +21,7 @@ class EditorialAction extends StatelessWidget {
   final bool filled, outlined, invertOnInteraction;
   final EdgeInsets padding;
   @override
-  Widget build(BuildContext context) => BrockmannPressable(
+  Widget build(BuildContext context) => AaPressable(
     label: '',
     excludeSemantics: false,
     onPressed: onPressed == null
@@ -30,7 +31,7 @@ class EditorialAction extends StatelessWidget {
             onPressed!();
           },
     builder: (context, pressed) {
-      final t = context.brockmann;
+      final t = context.appearance;
       final foreground = onPressed == null
           ? t.disabled
           : filled
@@ -53,7 +54,7 @@ class EditorialAction extends StatelessWidget {
         child: IconTheme(
           data: IconThemeData(color: foreground, size: 20),
           child: DefaultTextStyle.merge(
-            style: BrockmannType.body.style(color: foreground),
+            style: AaType.body.style(color: foreground),
             child: child,
           ),
         ),
@@ -122,9 +123,8 @@ class CampusCheckbox extends StatelessWidget {
     width: 48,
     height: 48,
     child: Center(
-      child: BrockmannCheckbox(
-        label: '',
-        compact: true,
+      child: Checkbox(
+        tristate: value == null,
         value: value,
         onChanged: onChanged == null
             ? null
@@ -207,13 +207,14 @@ class CampusProgress extends StatelessWidget {
     width: compact ? 24 : null,
     height: compact ? 24 : 16,
     child: Center(
-      child: BrockmannProgress(label: '', value: value),
+      child: CircularProgressIndicator(value: value, strokeWidth: 2),
     ),
   );
 }
 
 abstract final class CampusNotice {
   static void show(BuildContext context, {required String message}) {
-    showBrockmannToast(context, message);
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(message)));
   }
 }

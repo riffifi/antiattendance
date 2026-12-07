@@ -122,8 +122,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      tester.getRect(find.text('Student 0')).bottom,
-      lessThan(tester.getRect(find.byTooltip('Scan QR · 12')).top),
+      tester.getRect(find.text('Student 0')).top,
+      greaterThan(tester.getRect(find.byTooltip('Scan QR · 12')).bottom),
     );
     await tester.scrollUntilVisible(
       find.text('Student 11'),
@@ -133,8 +133,8 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(
-      tester.getRect(find.text('Student 11')).bottom,
-      lessThan(tester.getRect(find.byTooltip('Scan QR · 12')).top),
+      tester.getRect(find.text('Student 11')).top,
+      greaterThan(tester.getRect(find.byTooltip('Scan QR · 12')).bottom),
     );
     expect(find.byTooltip('Scan QR · 12'), findsOneWidget);
     expect(tester.takeException(), isNull);

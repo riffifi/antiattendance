@@ -183,7 +183,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(CampusTextField).first, 'Alex New');
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Save'));
+      await tester.tap(find.byTooltip('Save'));
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 16));
         await tester.runAsync(

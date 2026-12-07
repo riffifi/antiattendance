@@ -108,14 +108,6 @@ void main() {
       for (final (family, asset) in [
         ('Geist', 'font/Geist[wght].ttf'),
         ('GeistMono', 'font/GeistMono[wght].ttf'),
-        (
-          'packages/brockmann/Geist',
-          'packages/brockmann/assets/fonts/Geist.ttf',
-        ),
-        (
-          'packages/brockmann/Geist Mono',
-          'packages/brockmann/assets/fonts/GeistMono.ttf',
-        ),
       ]) {
         await (FontLoader(family)..addFont(rootBundle.load(asset))).load();
       }

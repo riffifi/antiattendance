@@ -6,7 +6,6 @@ import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_passes_page.dart';
 import 'package:antiattendance/server_sessions.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +14,11 @@ import 'package:http/http.dart' as http;
 
 import 'server_contract_test.dart' show response, tokenGrant;
 import 'server_workspace_test.dart' show settleNetwork;
+
+double contrast(Color a, Color b) {
+  final values = [a.computeLuminance(), b.computeLuminance()]..sort();
+  return (values.last + .05) / (values.first + .05);
+}
 
 void main() {
   setUp(() async {
@@ -62,7 +66,7 @@ void main() {
           enabled ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
         );
         if (enabled) {
-          expect(BrockmannThemeData.contrast(ink, fill), greaterThan(7));
+          expect(contrast(ink, fill), greaterThan(7));
           expect(decoration.prefixIconColor, scheme.onSurfaceVariant);
           expect(
             (decoration.focusedBorder! as OutlineInputBorder).borderSide.color,
@@ -71,10 +75,7 @@ void main() {
         }
         if (mode != AppThemeMode.light) {
           expect(fill, isNot(Colors.white));
-          expect(
-            BrockmannThemeData.contrast(decoration.hintStyle!.color!, fill),
-            greaterThan(3),
-          );
+          expect(contrast(decoration.hintStyle!.color!, fill), greaterThan(3));
         }
       }
     });
@@ -96,7 +97,7 @@ void main() {
           .widget<InputDecorator>(find.byType(InputDecorator))
           .decoration;
       expect(
-        BrockmannThemeData.contrast(
+        contrast(
           decoration.errorStyle!.color!,
           WidgetStateProperty.resolveAs(decoration.fillColor!, {}),
         ),

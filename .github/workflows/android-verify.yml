@@ -26,11 +26,6 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub --concurrency=2
-      - name: Verify shared controls
-        working-directory: third_party/brockmann
-        run: |
-          flutter pub get
-          flutter test --concurrency=2
       - name: Build release APK
         run: flutter build apk --release
       - name: Verify Android logic

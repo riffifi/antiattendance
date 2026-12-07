@@ -1,6 +1,5 @@
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,8 +23,7 @@ void main() {
         await tester.pumpWidget(
           shell(
             StatefulBuilder(
-              builder: (context, update) => BrockmannCheckbox(
-                label: 'Select',
+              builder: (context, update) => CampusCheckbox(
                 value: selected,
                 onChanged: (value) => update(() => selected = value!),
               ),
@@ -33,25 +31,12 @@ void main() {
             reduced: reduced,
           ),
         );
-        final clip = find
-            .descendant(
-              of: find.byType(BrockmannCheckbox),
-              matching: find.byType(ClipRect),
-            )
-            .last;
-        final target = tester.getSize(find.byType(BrockmannCheckbox));
-        expect(tester.getSize(clip).width, 0);
-        await tester.tap(find.text('Select'));
-        await tester.pump();
-        if (!reduced) {
-          await tester.pump(const Duration(milliseconds: 50));
-          expect(tester.getSize(clip).width, inExclusiveRange(0, 16));
-        } else {
-          expect(tester.getSize(clip).width, 16);
-        }
+        final control = find.byType(CampusCheckbox);
+        final target = tester.getSize(control);
+        await tester.tap(control);
         await tester.pumpAndSettle();
-        expect(tester.getSize(clip).width, 16);
-        expect(tester.getSize(find.byType(BrockmannCheckbox)), target);
+        expect(selected, isTrue);
+        expect(tester.getSize(control), target);
       },
     );
   }

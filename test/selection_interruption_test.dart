@@ -1,3 +1,4 @@
+import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/aa_id.dart';
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
@@ -7,7 +8,6 @@ import 'package:antiattendance/schedule_api.dart';
 import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_passes_page.dart';
 import 'package:antiattendance/server_sessions.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -155,7 +155,7 @@ void main() {
           theme: AppTheme.light,
           home: Scaffold(
             body: StatefulBuilder(
-              builder: (context, update) => BrockmannSegmentedControl<int>(
+              builder: (context, update) => AaSegments<int>(
                 options: const [0, 1],
                 value: selected,
                 labelFor: (value) => value == 0 ? 'One' : 'Two',

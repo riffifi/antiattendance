@@ -1,11 +1,10 @@
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/screen_navigation.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('phone dock and tablet rail retain an unfinished form', (
+  testWidgets('phone menu and tablet rail retain an unfinished form', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -19,28 +18,25 @@ void main() {
           builder: (context, update) => ScreenNavigation(
             selectedIndex: selected,
             onSelected: (i) => update(() => selected = i),
-            child: const BrockmannPage(
-              child: BrockmannTextField(label: 'Draft'),
+            child: const TextField(
+              decoration: InputDecoration(labelText: 'Draft'),
             ),
           ),
         ),
       ),
     );
-    await tester.enterText(find.byType(TextFormField), 'Keep this draft');
-    final state = tester.state(find.byType(TextFormField));
-    final destination = find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.byType(NavigationDestination).at(1),
-    );
-    await tester.ensureVisible(destination);
-    await tester.tap(destination);
+    await tester.enterText(find.byType(TextField), 'Keep this draft');
+    final state = tester.state(find.byType(TextField));
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Schedule'));
     await tester.pumpAndSettle();
     expect(selected, 1);
-    expect(tester.state(find.byType(TextFormField)), same(state));
+    expect(tester.state(find.byType(TextField)), same(state));
     tester.view.physicalSize = const Size(1200, 900);
     await tester.pumpAndSettle();
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(tester.state(find.byType(TextFormField)), same(state));
+    expect(tester.state(find.byType(TextField)), same(state));
     expect(find.text('Keep this draft'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

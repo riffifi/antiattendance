@@ -1,5 +1,6 @@
+import 'package:antiattendance/campus_design.dart';
+import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/app_theme.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,13 +24,11 @@ void main() {
         await tester.pumpWidget(
           shell(
             StatefulBuilder(
-              builder: (context, update) => BrockmannSwitch(
+              builder: (context, update) => CampusSwitch(
                 label: 'Enabled',
-                compact: true,
-                sound: false,
+
                 value: value,
-                onLabel: 'On',
-                offLabel: 'Disabled',
+
                 onChanged: (next) => update(() => value = next),
               ),
             ),
@@ -38,12 +37,12 @@ void main() {
         );
         final track = find
             .descendant(
-              of: find.byType(BrockmannSwitch),
+              of: find.byType(CampusSwitch),
               matching: find.byType(CustomPaint),
             )
             .last;
         final before = tester.getRect(track);
-        await tester.tap(find.byType(BrockmannSwitch));
+        await tester.tap(find.byType(CampusSwitch));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 70));
         expect(value, isTrue);
@@ -61,40 +60,38 @@ void main() {
       var calls = 0;
       await tester.pumpWidget(
         shell(
-          BrockmannListItem(
-            label: 'Settings',
-            chevron: true,
-            onPressed: () => calls++,
+          CampusListItem(
+            headline: 'Settings',
+            navigation: true,
+            onTap: () => calls++,
           ),
         ),
       );
-      final row = find.byType(BrockmannListItem);
-      final glyph = find.byWidgetPredicate(
-        (w) => w is BrockmannGlyph && w.icon == BrockmannIcon.caretRight,
-      );
+      final row = find.byType(CampusListItem);
+      final glyph = find.byIcon(Icons.chevron_right_rounded);
       final original = tester.getCenter(glyph);
       final bounds = tester.getRect(row);
-      final press = await tester.startGesture(tester.getCenter(row));
+      final press = await tester.startGesture(
+        tester.getCenter(find.text('Settings')),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 80));
-      expect(tester.getCenter(glyph).dx, greaterThan(original.dx));
+      expect(tester.getCenter(glyph).dx, closeTo(original.dx, .01));
       expect(tester.getRect(row), bounds);
       expect(calls, 0);
       await press.up();
-      expect(calls, 1);
       await tester.pumpAndSettle();
+      expect(calls, 1);
       expect(tester.getCenter(glyph).dx, closeTo(original.dx, .01));
     },
   );
 
-  testWidgets('tab labels interpolate without changing the hit area', (
-    tester,
-  ) async {
+  testWidgets('selecting a segment updates its selected state', (tester) async {
     var value = 0;
     await tester.pumpWidget(
       shell(
         StatefulBuilder(
-          builder: (context, update) => BrockmannSegmentedControl<int>(
+          builder: (context, update) => AaSegments<int>(
             options: const [0, 1],
             value: value,
             labelFor: (v) => v == 0 ? 'One' : 'Two',
@@ -103,19 +100,12 @@ void main() {
         ),
       ),
     );
-    final label = find.text('Two');
-    final initial = tester.widget<Text>(label).style!.color!;
-    final bounds = tester.getRect(label);
-    await tester.tap(label);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    final intermediate = tester.widget<Text>(label).style!.color!;
-    expect(value, 1);
-    expect(intermediate, isNot(initial));
-    expect(tester.getRect(label), bounds);
+    await tester.tap(find.text('Two'));
     await tester.pumpAndSettle();
-    final finalColor = tester.widget<Text>(label).style!.color!;
-    expect(finalColor, isNot(initial));
-    expect(intermediate, isNot(finalColor));
+    expect(value, 1);
+    expect(
+      tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).last.selected,
+      isTrue,
+    );
   });
 }

@@ -80,13 +80,12 @@ void main() {
   if (Platform.environment.containsKey('SERVER_PREVIEW_DIR')) {
     setUpAll(() async {
       for (final (family, file) in [
-        ('Geist', 'Geist.ttf'),
-        ('Geist Mono', 'GeistMono.ttf'),
+        ('Geist', 'Geist[wght].ttf'),
+        ('GeistMono', 'GeistMono[wght].ttf'),
       ]) {
-        await (FontLoader('packages/brockmann/$family')..addFont(
-              rootBundle.load('packages/brockmann/assets/fonts/$file'),
-            ))
-            .load();
+        await (FontLoader(
+          '$family',
+        )..addFont(rootBundle.load('font/$file'))).load();
       }
     });
   }

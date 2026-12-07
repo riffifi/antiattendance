@@ -1,4 +1,6 @@
-import 'package:brockmann/brockmann.dart';
+import 'app_haptics.dart';
+
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import 'aa_id.dart';
@@ -131,7 +133,7 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
       }
       if (mounted) {
         setState(() {});
-        BrockmannFeedbackScope.play(context, BrockmannSound.confirm);
+        AppHaptics.selection();
         CampusNotice.show(
           context,
           message: tr(context, 'Профиль обновлён', 'Profile updated'),
@@ -161,18 +163,32 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
     FocusScope.of(context).unfocus();
     final discard = tr(context, 'Отменить изменения', 'Discard changes');
     try {
-      final result = await showBrockmannDialog(
-        context,
-        title: tr(context, 'Несохранённые изменения', 'Unsaved changes'),
-        message: tr(
-          context,
-          'Изменения профиля ещё не сохранены.',
-          'Your profile changes have not been saved.',
+      final result = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            tr(context, 'Несохранённые изменения', 'Unsaved changes'),
+          ),
+          content: Text(
+            tr(
+              context,
+              'Изменения профиля ещё не сохранены.',
+              'Your profile changes have not been saved.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                tr(context, 'Продолжить редактирование', 'Keep editing'),
+              ),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, discard),
+              child: Text(discard),
+            ),
+          ],
         ),
-        actions: [
-          tr(context, 'Продолжить редактирование', 'Keep editing'),
-          discard,
-        ],
       );
       if (mounted && result == discard) Navigator.of(context).pop();
     } finally {
@@ -225,15 +241,17 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
       child: CampusScaffold(
         appBar: CampusAppBar(
           title: Text(tr(context, 'Мой профиль', 'My profile')),
-        ),
-        bottomNavigationBar: CampusCommandBar(
-          commands: [
-            CampusCommand(
-              icon: Icons.check_rounded,
-              label: tr(context, 'Сохранить', 'Save'),
-              onPressed: _loading || !_loaded || _busy || !_dirty
-                  ? null
-                  : _save,
+          actions: [
+            CampusCommandMenu(
+              commands: [
+                CampusCommand(
+                  icon: Icons.check_rounded,
+                  label: tr(context, 'Сохранить', 'Save'),
+                  onPressed: _loading || !_loaded || _busy || !_dirty
+                      ? null
+                      : _save,
+                ),
+              ],
             ),
           ],
         ),
@@ -249,15 +267,12 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
                   Container(
                     width: 56,
                     height: 56,
-                    color: context.brockmann.surface,
+                    color: context.appearance.surface,
                     alignment: Alignment.center,
                     child: ExcludeSemantics(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: BrockmannText(
-                          initials,
-                          role: BrockmannType.heading,
-                        ),
+                        child: AaText(initials, role: AaType.heading),
                       ),
                     ),
                   ),
@@ -266,17 +281,17 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        BrockmannText(displayName, role: BrockmannType.heading),
+                        AaText(displayName, role: AaType.heading),
                         if (_savedUsername.isNotEmpty && _savedName.isNotEmpty)
-                          BrockmannText(
+                          AaText(
                             '@$_savedUsername',
-                            color: context.brockmann.secondary,
+                            color: context.appearance.secondary,
                           ),
                         if (_group?.isNotEmpty == true)
-                          BrockmannText(
+                          AaText(
                             _group!,
-                            role: BrockmannType.caption,
-                            color: context.brockmann.secondary,
+                            role: AaType.caption,
+                            color: context.appearance.secondary,
                           ),
                       ],
                     ),
@@ -341,14 +356,14 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
                     }),
                   ),
                   const SizedBox(height: 8),
-                  BrockmannText(
+                  AaText(
                     tr(
                       context,
                       'По этому username друзья смогут найти вас.',
                       'Friends can find you by this username.',
                     ),
-                    role: BrockmannType.caption,
-                    color: context.brockmann.secondary,
+                    role: AaType.caption,
+                    color: context.appearance.secondary,
                   ),
                   const SizedBox(height: 16),
                 ],

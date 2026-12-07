@@ -1,6 +1,8 @@
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:math' as math;
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 
 import '../campus_design.dart';
@@ -75,8 +77,8 @@ class ScheduleCalendar extends StatelessWidget {
               Expanded(
                 child: CampusButton.text(
                   onPressed: () async {
-                    final chosen = await showBrockmannDatePicker(
-                      context,
+                    final chosen = await showDatePicker(
+                      context: context,
                       initialDate: DateTime(day.year, day.month, day.day),
                       firstDate: DateTime(today.year - 1),
                       lastDate: DateTime(today.year + 2),
@@ -114,7 +116,7 @@ class ScheduleCalendar extends StatelessWidget {
                       2.0,
                     ),
               );
-              return BrockmannInteractionRegion(
+              return SizedBox(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -161,12 +163,12 @@ class _CalendarDay extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final t = context.brockmann;
+    final t = context.appearance;
     return Semantics(
       label: MaterialLocalizations.of(context)
           .formatFullDate(DateTime(day.year, day.month, day.day)),
       selected: selected,
-      child: BrockmannPressable(
+      child: AaPressable(
         label: '',
         excludeSemantics: false,
         selected: selected,
@@ -190,15 +192,15 @@ class _CalendarDay extends StatelessWidget {
           child: ExcludeSemantics(
             child: Column(
               children: [
-                BrockmannText(
+                AaText(
                   label,
-                  role: BrockmannType.caption,
+                  role: AaType.caption,
                   color: selected ? t.background : t.secondary,
                 ),
                 const SizedBox(height: 4),
-                BrockmannText(
+                AaText(
                   '${day.day}',
-                  role: BrockmannType.value,
+                  role: AaType.value,
                   color: selected ? t.background : t.foreground,
                 ),
                 const SizedBox(height: 6),

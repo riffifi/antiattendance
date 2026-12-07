@@ -1,8 +1,9 @@
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'frontend/command_bar.dart';
 import 'frontend/page_layout.dart';
 import 'frontend/pass_status_panel.dart';
-
-import 'package:brockmann/brockmann.dart';
 
 import 'campus_design.dart';
 import 'expressive.dart';
@@ -469,15 +470,15 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
             children: [
               Padding(
                 padding: const EdgeInsets.all(20),
-                child: BrockmannText(
+                child: AaText(
                   tr(
                     context,
                     'Подключить пропуска вместе',
                     'Enroll passes together',
                   ).toLowerCase(),
-                  role: BrockmannType.value,
+                  role: AaType.value,
                   weight: 400,
-                  color: context.brockmann.accent,
+                  color: context.appearance.accent,
                 ),
               ),
               Flexible(
@@ -889,17 +890,17 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            BrockmannText(
+            AaText(
               tr(context, 'Как пользоваться', 'How to use'),
-              role: BrockmannType.heading,
+              role: AaType.heading,
               weight: 400,
             ),
             const SizedBox(height: 20),
-            BrockmannText(
+            AaText(
               tr(context, '1. Подключите пропуск', '1. Enroll a pass'),
-              role: BrockmannType.value,
+              role: AaType.value,
               weight: 400,
-              color: context.brockmann.accent,
+              color: context.appearance.accent,
             ),
             const SizedBox(height: 6),
             Text(
@@ -910,11 +911,11 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: 18),
-            BrockmannText(
+            AaText(
               tr(context, '2. Выберите режим', '2. Choose a mode'),
-              role: BrockmannType.value,
+              role: AaType.value,
               weight: 400,
-              color: context.brockmann.accent,
+              color: context.appearance.accent,
             ),
             const SizedBox(height: 6),
             Text(
@@ -925,11 +926,11 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: 18),
-            BrockmannText(
+            AaText(
               tr(context, '3. Поднесите телефон', '3. Tap at the gate'),
-              role: BrockmannType.value,
+              role: AaType.value,
               weight: 400,
-              color: context.brockmann.accent,
+              color: context.appearance.accent,
             ),
             const SizedBox(height: 6),
             Text(
@@ -1057,7 +1058,7 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
         enabled: enabled && enrolled,
         child: Material(
           animationDuration: Duration.zero,
-          color: context.brockmann.background,
+          color: context.appearance.background,
           shape: Border(
             bottom: BorderSide(color: context.palette.line, width: .5),
           ),
@@ -1177,7 +1178,7 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
             children: [
               CampusHeader(title: tr(context, 'NFC-пропуска', 'NFC passes')),
               if (_numbers.isNotEmpty) ...[
-                BrockmannSegmentedControl<bool>(
+                AaSegments<bool>(
                   options: const [false, true],
                   labelFor: (single) => single
                       ? tr(context, 'Один пропуск', 'Single pass')
@@ -1246,9 +1247,9 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
               Row(
                 children: [
                   Expanded(
-                    child: BrockmannText(
+                    child: AaText(
                       tr(context, 'Пропуска', 'Passes').toLowerCase(),
-                      role: BrockmannType.heading,
+                      role: AaType.heading,
                     ),
                   ),
                   if (_numbers.isNotEmpty && !_single)
@@ -1486,9 +1487,9 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
             ],
           ),
         ),
-        BrockmannInteractionRegion(
+        SizedBox(
           child: Container(
-            decoration: BoxDecoration(color: context.brockmann.surface),
+            decoration: BoxDecoration(color: context.appearance.surface),
             child: Column(
               children: [
                 if (_message != null)
@@ -1622,13 +1623,9 @@ class _VerificationDialogState extends State<_VerificationDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => BrockmannDialog(
+  Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: BrockmannText(
-      widget.label,
-      role: BrockmannType.heading,
-      weight: 400,
-    ),
+    title: AaText(widget.label, role: AaType.heading, weight: 400),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [

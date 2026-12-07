@@ -1,9 +1,10 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'campus_design.dart';
 
 import 'dart:async';
 import 'dart:io';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -141,9 +142,9 @@ class _NfcDiagnosticsPageState extends State<NfcDiagnosticsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      BrockmannText(
+                      AaText(
                         _status(context),
-                        role: BrockmannType.heading,
+                        role: AaType.heading,
                         weight: 400,
                       ),
                       if (_scanning && tag == null) ...[

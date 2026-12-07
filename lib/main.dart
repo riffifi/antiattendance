@@ -1,4 +1,4 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -79,7 +79,6 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
   bool _updatesPageOpen = false;
   final AppSettingsStore _settingsStore = AppSettingsStore();
   final UpdateController _updates = UpdateController();
-  final _feedback = BrockmannFeedbackController();
   String? _language;
   late final _alerts = AppAlertCoordinator(language: () => _language ?? 'en');
   AppThemeMode _themeMode = AppThemeMode.light;
@@ -89,7 +88,6 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _updates.addListener(_notifyUpdate);
-    if (Platform.isAndroid) AppHaptics.controller = _feedback;
     DebugFrameMonitor.start();
     if (Platform.isAndroid) _alerts.start();
     if (Platform.isAndroid) {
@@ -157,10 +155,6 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
     if (Platform.isAndroid) _updatesChannel.setMethodCallHandler(null);
     _updates.removeListener(_notifyUpdate);
     _updates.dispose();
-    if (identical(AppHaptics.controller, _feedback)) {
-      AppHaptics.controller = null;
-    }
-    _feedback.dispose();
     DebugFrameMonitor.stop();
     super.dispose();
   }
@@ -239,11 +233,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
     try {
       enabled = await _settingsStore.interfaceSounds();
     } catch (_) {}
-    await _feedback.configure(
-      mode: enabled ? BrockmannSoundMode.subtle : BrockmannSoundMode.off,
-      volume: .3,
-      haptics: BrockmannHapticMode.subtle,
-    );
+    AppHaptics.soundsEnabled = enabled;
   }
 
   Future<void> _loadAppearance() async {
@@ -262,7 +252,6 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
 
   Widget _buildApp(Color? systemAccent) => MaterialApp(
     title: 'AntiAttendance',
-    scrollBehavior: const BrockmannScrollBehavior(),
     navigatorKey: _navigatorKey,
     debugShowCheckedModeBanner: false,
     themeAnimationDuration: Duration.zero,
@@ -283,10 +272,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
             ? Brightness.dark
             : Brightness.light,
       ),
-      child: BrockmannFeedbackScope(
-        controller: _feedback,
-        child: ThemeCrossfade(mode: _themeMode, child: child!),
-      ),
+      child: ThemeCrossfade(mode: _themeMode, child: child!),
     ),
     locale: _language == null ? null : Locale(_language!),
     supportedLocales: const [
@@ -883,15 +869,15 @@ class _HomePageState extends State<HomePage> {
     final chosen = await showExpressiveDialog<int>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => BrockmannDialog(
+        builder: (context, update) => AlertDialog(
           scrollable: true,
-          title: BrockmannText(
+          title: AaText(
             tr(
               context,
               'Сколько пользователей?',
               'How many users?',
             ).toLowerCase(),
-            role: BrockmannType.heading,
+            role: AaType.heading,
             weight: 400,
           ),
           content: Row(
@@ -906,11 +892,7 @@ class _HomePageState extends State<HomePage> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: BrockmannText(
-                      '$count',
-                      role: BrockmannType.display,
-                      weight: 400,
-                    ),
+                    child: AaText('$count', role: AaType.display, weight: 400),
                   ),
                 ),
               ),
@@ -1102,16 +1084,16 @@ class _HomePageState extends State<HomePage> {
     }
     final confirmed = await showExpressiveDialog<bool>(
       context: context,
-      builder: (context) => BrockmannDialog(
+      builder: (context) => AlertDialog(
         scrollable: true,
-        title: BrockmannText(
+        title: AaText(
           trf(context, 'Удалить {name}?', 'Delete {name}?', {
             'name': account.label,
           }),
-          role: BrockmannType.heading,
+          role: AaType.heading,
           weight: 400,
         ),
-        content: BrockmannText(
+        content: AaText(
           tr(
             context,
             'Сохранённый вход будет удалён с устройства.',
@@ -1739,186 +1721,188 @@ class _HomePageState extends State<HomePage> {
               actions: [_settingsButton(context), const SizedBox(width: 8)],
               automaticallyImplyLeading: true,
             ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_tab == 0 && !_loading && !_loadError)
-              AttendanceActionBar(
-                selectedCount: _selected.length,
-                busy: _busy,
-                onScan: _scan,
-                onPaste: _pasteLink,
-              ),
-            if (!widget.useAdaptiveNavigation)
-              CampusNavigation(
-                selectedIndex: _tab,
-                onDestinationSelected: _changeTab,
-                labels: [
-                  tr(context, 'Посещаемость', 'Attendance'),
-                  tr(context, 'Расписание', 'Schedule'),
-                  tr(context, 'Пропуска', 'Passes'),
-                ],
-              ),
-          ],
-        ),
-      ),
-      body: Builder(
-        builder: (context) => Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
-            child: _loading
-                ? const Center(child: CampusProgress.compact())
-                : _loadError
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          tr(
-                            context,
-                            'Не удалось загрузить сохранённые аккаунты.',
-                            'Could not load saved accounts.',
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        CampusButton.filled(
-                          onPressed: _load,
-                          child: Text(tr(context, 'Повторить', 'Retry')),
-                        ),
-                      ],
-                    ),
-                  )
-                : IndexedStack(
-                    index: _tab,
-                    children: [
-                      TickerMode(
-                        enabled: _tab == 0,
-                        child: AttendancePage(
-                          accounts: _accounts,
-                          selected: _selected,
-                          groupId: _attendanceGroupId,
-                          counts: countsByAccount,
-                          results: _results,
-                          errors: _errors,
-                          sessionChecks: _sessionChecks,
-                          checkingSessions: _checkingSessions,
-                          busy: _busy,
-                          submitting: _submitting,
-                          legacyMode: widget.legacyMode,
-                          onRefresh: () => _load(preserveSelection: true),
-                          onAdd: _addAccounts,
-                          onReceive: _importSessions,
-                          onManage: (action) {
-                            switch (action) {
-                              case AttendanceAction.share:
-                                _shareSessions();
-                              case AttendanceAction.receive:
-                                _importSessions();
-                              case AttendanceAction.group:
-                                _chooseGroup(Set.of(_selected));
-                              case AttendanceAction.restore:
-                                _recoverSessions();
-                            }
-                          },
-                          onGroupChanged: (id) => setState(() {
-                            _attendanceGroupId = id;
-                            _selected
-                              ..clear()
-                              ..addAll(
-                                _accounts
-                                    .where(_matchesAttendanceGroup)
-                                    .map((a) => a.id),
-                              );
-                          }),
-                          onToggle: (account) {
-                            AppHaptics.selection();
-                            setState(() {
-                              if (!_selected.add(account.id)) {
-                                _selected.remove(account.id);
-                              }
-                            });
-                          },
-                          onToggleAll: (ids) => setState(() {
-                            if (ids.every(_selected.contains)) {
-                              _selected.removeAll(ids);
-                            } else {
-                              _selected.addAll(ids);
-                            }
-                          }),
-                          onCheckSession: _checkAccountSession,
-                          onReauth: (account) => _login(replace: account),
-                          onRename: _rename,
-                          onGroup: (account) => _chooseGroup({account.id}),
-                          onRemove: _remove,
-                        ),
-                      ),
-                      TickerMode(
-                        enabled: _tab == 1,
-                        child: _scheduleVisited
-                            ? SchedulePage(
-                                key: const ValueKey('schedule-tab'),
-                                active: _tab == 1,
-                                accounts: _accounts,
-                                api: _scheduleApi,
-                                log: _logStore,
-                                onScanLesson: (lesson, accounts) => _scanQueue(
-                                  lesson: lesson,
-                                  overrideAccounts: accounts,
+      body: Column(
+        children: [
+          if (!widget.useAdaptiveNavigation)
+            CampusNavigation(
+              selectedIndex: _tab,
+              onDestinationSelected: _changeTab,
+              labels: [
+                tr(context, 'Посещаемость', 'Attendance'),
+                tr(context, 'Расписание', 'Schedule'),
+                tr(context, 'Пропуска', 'Passes'),
+              ],
+            ),
+          if (_tab == 0 && !_loading && !_loadError)
+            AttendanceActionBar(
+              selectedCount: _selected.length,
+              busy: _busy,
+              onScan: _scan,
+              onPaste: _pasteLink,
+            ),
+          Expanded(
+            child: Builder(
+              builder: (context) => Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: _loading
+                      ? const Center(child: CampusProgress.compact())
+                      : _loadError
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                tr(
+                                  context,
+                                  'Не удалось загрузить сохранённые аккаунты.',
+                                  'Could not load saved accounts.',
                                 ),
-                                onPasteLesson: _pasteLesson,
-                                initialDay: _scheduleDay,
-                                initialGroupId: _scheduleGroupId,
-                                onDayChanged: (day) => _scheduleDay = day,
-                                onGroupChanged: (id) => _scheduleGroupId = id,
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                      // NFC is deliberately disposed on exit: its queue belongs
-                      // to the visible screen and must stop when leaving it.
-                      _tab == 2
-                          ? SafeArea(
-                              top: false,
-                              child: NfcPassPage(
-                                requireAgreements: true,
-                                key: _nfcPageKey,
-                                accounts: _accounts,
-                                startOnOpen: _nfcStartOnOpen,
-                                onReauth: (account) => _login(replace: account),
-                                onSessionExpired: _markSessionExpired,
                               ),
-                            )
-                          : const SizedBox.shrink(),
-                      if (widget.useAdaptiveNavigation)
-                        _settingsVisited
-                            ? SettingsPage(
-                                embedded: true,
-                                store: _settingsStore,
-                                accounts: _accounts,
-                                scheduleApi: _scheduleApi,
-                                language: widget.language,
-                                onLanguageChanged:
-                                    widget.onLanguageChanged ?? (_) {},
-                                themeMode: widget.themeMode,
-                                onThemeModeChanged:
-                                    widget.onThemeModeChanged ?? (_) {},
-                                updates: widget.updates,
-                              )
-                            : const SizedBox.shrink(),
-                      if (_debugVisible)
-                        TickerMode(
-                          enabled: _tab == 4,
-                          child: DebugMenuPage(
-                            embedded: true,
-                            loadReport: _loadDebugReport,
-                            updates: widget.updates,
+                              const SizedBox(height: 12),
+                              CampusButton.filled(
+                                onPressed: _load,
+                                child: Text(tr(context, 'Повторить', 'Retry')),
+                              ),
+                            ],
                           ),
+                        )
+                      : IndexedStack(
+                          index: _tab,
+                          children: [
+                            TickerMode(
+                              enabled: _tab == 0,
+                              child: AttendancePage(
+                                accounts: _accounts,
+                                selected: _selected,
+                                groupId: _attendanceGroupId,
+                                counts: countsByAccount,
+                                results: _results,
+                                errors: _errors,
+                                sessionChecks: _sessionChecks,
+                                checkingSessions: _checkingSessions,
+                                busy: _busy,
+                                submitting: _submitting,
+                                legacyMode: widget.legacyMode,
+                                onRefresh: () => _load(preserveSelection: true),
+                                onAdd: _addAccounts,
+                                onReceive: _importSessions,
+                                onManage: (action) {
+                                  switch (action) {
+                                    case AttendanceAction.share:
+                                      _shareSessions();
+                                    case AttendanceAction.receive:
+                                      _importSessions();
+                                    case AttendanceAction.group:
+                                      _chooseGroup(Set.of(_selected));
+                                    case AttendanceAction.restore:
+                                      _recoverSessions();
+                                  }
+                                },
+                                onGroupChanged: (id) => setState(() {
+                                  _attendanceGroupId = id;
+                                  _selected
+                                    ..clear()
+                                    ..addAll(
+                                      _accounts
+                                          .where(_matchesAttendanceGroup)
+                                          .map((a) => a.id),
+                                    );
+                                }),
+                                onToggle: (account) {
+                                  AppHaptics.selection();
+                                  setState(() {
+                                    if (!_selected.add(account.id)) {
+                                      _selected.remove(account.id);
+                                    }
+                                  });
+                                },
+                                onToggleAll: (ids) => setState(() {
+                                  if (ids.every(_selected.contains)) {
+                                    _selected.removeAll(ids);
+                                  } else {
+                                    _selected.addAll(ids);
+                                  }
+                                }),
+                                onCheckSession: _checkAccountSession,
+                                onReauth: (account) => _login(replace: account),
+                                onRename: _rename,
+                                onGroup: (account) =>
+                                    _chooseGroup({account.id}),
+                                onRemove: _remove,
+                              ),
+                            ),
+                            TickerMode(
+                              enabled: _tab == 1,
+                              child: _scheduleVisited
+                                  ? SchedulePage(
+                                      key: const ValueKey('schedule-tab'),
+                                      active: _tab == 1,
+                                      accounts: _accounts,
+                                      api: _scheduleApi,
+                                      log: _logStore,
+                                      onScanLesson: (lesson, accounts) =>
+                                          _scanQueue(
+                                            lesson: lesson,
+                                            overrideAccounts: accounts,
+                                          ),
+                                      onPasteLesson: _pasteLesson,
+                                      initialDay: _scheduleDay,
+                                      initialGroupId: _scheduleGroupId,
+                                      onDayChanged: (day) => _scheduleDay = day,
+                                      onGroupChanged: (id) =>
+                                          _scheduleGroupId = id,
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            // NFC is deliberately disposed on exit: its queue belongs
+                            // to the visible screen and must stop when leaving it.
+                            _tab == 2
+                                ? SafeArea(
+                                    top: false,
+                                    child: NfcPassPage(
+                                      requireAgreements: true,
+                                      key: _nfcPageKey,
+                                      accounts: _accounts,
+                                      startOnOpen: _nfcStartOnOpen,
+                                      onReauth: (account) =>
+                                          _login(replace: account),
+                                      onSessionExpired: _markSessionExpired,
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                            if (widget.useAdaptiveNavigation)
+                              _settingsVisited
+                                  ? SettingsPage(
+                                      embedded: true,
+                                      store: _settingsStore,
+                                      accounts: _accounts,
+                                      scheduleApi: _scheduleApi,
+                                      language: widget.language,
+                                      onLanguageChanged:
+                                          widget.onLanguageChanged ?? (_) {},
+                                      themeMode: widget.themeMode,
+                                      onThemeModeChanged:
+                                          widget.onThemeModeChanged ?? (_) {},
+                                      updates: widget.updates,
+                                    )
+                                  : const SizedBox.shrink(),
+                            if (_debugVisible)
+                              TickerMode(
+                                enabled: _tab == 4,
+                                child: DebugMenuPage(
+                                  embedded: true,
+                                  loadReport: _loadDebugReport,
+                                  updates: widget.updates,
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
-                  ),
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
     return PopScope(
@@ -1974,11 +1958,11 @@ class _TextInputDialogState extends State<_TextInputDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => BrockmannDialog(
+  Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: BrockmannText(
+    title: AaText(
       widget.title.toLowerCase(),
-      role: BrockmannType.heading,
+      role: AaType.heading,
       weight: 400,
     ),
     content: CampusTextField(

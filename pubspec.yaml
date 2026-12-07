@@ -52,8 +52,6 @@ dependencies:
   crypto: ^3.0.7
   nfc_pass_client:
     path: third_party/nfc_pass_client
-  brockmann:
-    path: third_party/brockmann
   geolocator: ^14.1.1
   collection: ^1.19.1
   path_drawing: ^1.0.1

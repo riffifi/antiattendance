@@ -1,5 +1,5 @@
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -82,11 +82,12 @@ abstract final class AppTheme {
       : _cache.putIfAbsent((mode, defaultTargetPlatform), () => _build(mode));
 
   static ThemeData _build(AppThemeMode mode, [Color? systemAccent]) {
-    final brockmann = _AATheme(mode);
-    final base = brockmann.material;
+    final brightness = mode == AppThemeMode.light
+        ? Brightness.light
+        : Brightness.dark;
     final scheme = ColorScheme.fromSeed(
       seedColor: systemAccent ?? const Color(0xff455be0),
-      brightness: brockmann.brightness,
+      brightness: brightness,
     );
     final colors = mode == AppThemeMode.amoled
         ? scheme.copyWith(
@@ -94,6 +95,11 @@ abstract final class AppTheme {
             surfaceContainerLowest: Colors.black,
           )
         : scheme;
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: colors,
+      fontFamily: 'Geist',
+    );
     return base.copyWith(
       colorScheme: colors,
       scaffoldBackgroundColor: colors.surface,
@@ -118,33 +124,31 @@ abstract final class AppTheme {
         ),
       ),
       textTheme: base.textTheme.copyWith(
-        headlineLarge: BrockmannType.title.style(color: brockmann.foreground),
-        headlineMedium: BrockmannType.heading.style(
-          color: brockmann.foreground,
-        ),
-        headlineSmall: BrockmannType.heading.style(color: brockmann.foreground),
-        titleLarge: BrockmannType.heading.style(color: brockmann.foreground),
-        titleMedium: BrockmannType.value.style(color: brockmann.foreground),
-        titleSmall: BrockmannType.body.style(color: brockmann.foreground),
-        bodyLarge: BrockmannType.body
-            .style(color: brockmann.foreground)
+        headlineLarge: AaType.title.style(color: colors.onSurface),
+        headlineMedium: AaType.heading.style(color: colors.onSurface),
+        headlineSmall: AaType.heading.style(color: colors.onSurface),
+        titleLarge: AaType.heading.style(color: colors.onSurface),
+        titleMedium: AaType.value.style(color: colors.onSurface),
+        titleSmall: AaType.body.style(color: colors.onSurface),
+        bodyLarge: AaType.body
+            .style(color: colors.onSurface)
             .copyWith(fontSize: 16),
-        bodyMedium: BrockmannType.body.style(color: brockmann.foreground),
-        bodySmall: BrockmannType.caption.style(color: brockmann.secondary),
-        labelLarge: BrockmannType.label.style(color: brockmann.foreground),
-        labelMedium: BrockmannType.label.style(color: brockmann.secondary),
-        labelSmall: BrockmannType.caption.style(color: brockmann.secondary),
+        bodyMedium: AaType.body.style(color: colors.onSurface),
+        bodySmall: AaType.caption.style(color: colors.onSurfaceVariant),
+        labelLarge: AaType.label.style(color: colors.onSurface),
+        labelMedium: AaType.label.style(color: colors.onSurfaceVariant),
+        labelSmall: AaType.caption.style(color: colors.onSurfaceVariant),
       ),
       appBarTheme: AppBarTheme(
         toolbarHeight: 64,
         titleSpacing: 24,
         backgroundColor: colors.surface,
-        foregroundColor: brockmann.foreground,
+        foregroundColor: colors.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        titleTextStyle: BrockmannType.value.style(color: brockmann.foreground),
+        titleTextStyle: AaType.heading.style(color: colors.onSurface),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: mode == AppThemeMode.light
@@ -158,7 +162,7 @@ abstract final class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: brockmann.secondary,
+          foregroundColor: colors.onSurfaceVariant,
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -171,7 +175,7 @@ abstract final class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: brockmann.line,
+        color: colors.outlineVariant,
         thickness: .5,
         space: .5,
       ),
@@ -182,39 +186,11 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: colors.surfaceContainerHigh,
-        contentTextStyle: BrockmannType.body.style(color: brockmann.foreground),
+        contentTextStyle: AaType.body.style(color: colors.onSurface),
         elevation: 0,
         behavior: SnackBarBehavior.fixed,
-        shape: Border(top: BorderSide(color: brockmann.line)),
+        shape: Border(top: BorderSide(color: colors.outlineVariant)),
       ),
     );
   }
-}
-
-/// Preserve distinct dark/AMOLED choices while using Brockmann's token system.
-class _AATheme extends BrockmannThemeData {
-  const _AATheme(this.mode)
-    : super(
-        brightness: mode == AppThemeMode.light
-            ? Brightness.light
-            : Brightness.dark,
-        accent: mode == AppThemeMode.light
-            ? const Color(0xff244bd8)
-            : const Color(0xff91aaff),
-        tilt: false,
-        style: BrockmannStyle.wp8,
-      );
-  final AppThemeMode mode;
-  @override
-  Color get background => switch (mode) {
-    AppThemeMode.light => super.background,
-    AppThemeMode.dark => const Color(0xff181818),
-    AppThemeMode.amoled => Colors.black,
-  };
-  @override
-  Color get surface => switch (mode) {
-    AppThemeMode.light => super.surface,
-    AppThemeMode.dark => const Color(0xff292929),
-    AppThemeMode.amoled => Colors.black,
-  };
 }

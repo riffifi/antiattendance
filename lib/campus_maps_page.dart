@@ -1,7 +1,9 @@
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 
 import 'campus_design.dart';
@@ -377,9 +379,9 @@ class _CampusMapsPageState extends State<CampusMapsPage>
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: BrockmannText(
+              child: AaText(
                 tr(context, 'Аудитории из расписания', 'Rooms from schedule'),
-                role: BrockmannType.heading,
+                role: AaType.heading,
                 weight: 400,
               ),
             ),
@@ -449,9 +451,9 @@ class _CampusMapsPageState extends State<CampusMapsPage>
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           children: [
-            BrockmannText(
+            AaText(
               '${_start!.label} → ${_selected!.label}',
-              role: BrockmannType.heading,
+              role: AaType.heading,
               weight: 400,
             ),
             const SizedBox(height: 8),
@@ -577,37 +579,39 @@ class _CampusMapsPageState extends State<CampusMapsPage>
       appBar: CampusAppBar(
         title: Text(tr(context, 'Карты кампусов', 'Campus maps')),
         compact: true,
-      ),
-      bottomNavigationBar: CampusCommandBar(
-        commands: [
-          CampusCommand(
-            icon: Icons.my_location_rounded,
-            label: tr(context, 'Моё местоположение', 'My location'),
+        actions: [
+          IconButton.filledTonal(
+            icon: const Icon(Icons.my_location_rounded),
+            tooltip: tr(context, 'Моё местоположение', 'My location'),
             onPressed: _locating ? null : _locate,
           ),
-          CampusCommand(
-            icon: Icons.star_border_rounded,
-            label: tr(context, 'Избранное', 'Saved places'),
-            onPressed: () => setState(() {
-              _favoritesOnly = !_favoritesOnly;
-              _kind = null;
-              _search.clear();
-              _resultsVisible = false;
-            }),
-          ),
-          CampusCommand(
-            icon: Icons.directions_rounded,
-            label: tr(
-              context,
-              'Как добраться до кампуса',
-              'Directions to campus',
-            ),
-            onPressed: _campusDirections,
-          ),
-          CampusCommand(
-            icon: Icons.layers_rounded,
-            label: tr(context, 'Действия', 'Actions'),
-            onPressed: _mapActions,
+          CampusCommandMenu(
+            commands: [
+              CampusCommand(
+                icon: Icons.star_border_rounded,
+                label: tr(context, 'Избранное', 'Saved places'),
+                onPressed: () => setState(() {
+                  _favoritesOnly = !_favoritesOnly;
+                  _kind = null;
+                  _search.clear();
+                  _resultsVisible = false;
+                }),
+              ),
+              CampusCommand(
+                icon: Icons.directions_rounded,
+                label: tr(
+                  context,
+                  'Как добраться до кампуса',
+                  'Directions to campus',
+                ),
+                onPressed: _campusDirections,
+              ),
+              CampusCommand(
+                icon: Icons.layers_rounded,
+                label: tr(context, 'Действия', 'Actions'),
+                onPressed: _mapActions,
+              ),
+            ],
           ),
         ],
       ),
@@ -651,8 +655,7 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                           child: Row(
                             children: [
                               Expanded(
-                                child: BrockmannButton.text(
-                                  label: _map.shortTitle,
+                                child: CampusButton.text(
                                   onPressed: () async {
                                     final value = await showChoicePage<int>(
                                       context,
@@ -679,16 +682,15 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                                       _invalidateRoute();
                                     });
                                   },
-                                  child: BrockmannText(
+                                  child: AaText(
                                     _map.shortTitle,
-                                    role: BrockmannType.heading,
+                                    role: AaType.heading,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: BrockmannButton.text(
-                                  label: campusFloorLabel(context, _floor),
+                                child: CampusButton.text(
                                   onPressed: () async {
                                     final value = await showChoicePage<String>(
                                       context,
@@ -708,9 +710,9 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                                     if (!mounted || value == null) return;
                                     setState(() => _floorId = value);
                                   },
-                                  child: BrockmannText(
+                                  child: AaText(
                                     campusFloorLabel(context, _floor),
-                                    role: BrockmannType.heading,
+                                    role: AaType.heading,
                                   ),
                                 ),
                               ),
@@ -868,10 +870,10 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                 ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: BrockmannText(
+                child: AaText(
                   'Пульс РТУ МИРЭА · 12.09.2026',
-                  role: BrockmannType.caption,
-                  color: context.brockmann.secondary,
+                  role: AaType.caption,
+                  color: context.appearance.secondary,
                 ),
               ),
             ],
@@ -908,7 +910,7 @@ class _CampusMapsPageState extends State<CampusMapsPage>
 
   Widget _tag(String? kind, String label) => Padding(
     padding: const EdgeInsets.only(right: 24),
-    child: BrockmannPressable(
+    child: AaPressable(
       label: label,
       selected: _kind == kind && !_favoritesOnly,
       onPressed: () => setState(() {
@@ -920,11 +922,11 @@ class _CampusMapsPageState extends State<CampusMapsPage>
         constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: BrockmannText(
+          child: AaText(
             label,
             color: _kind == kind && !_favoritesOnly
-                ? context.brockmann.foreground
-                : context.brockmann.secondary,
+                ? context.appearance.foreground
+                : context.appearance.secondary,
           ),
         ),
       ),
@@ -956,9 +958,9 @@ class _CampusMapsPageState extends State<CampusMapsPage>
         Row(
           children: [
             Expanded(
-              child: BrockmannText(
+              child: AaText(
                 '${place.label} · ${campusFloorLabel(context, _map.floor(place.floorId))}',
-                role: BrockmannType.value,
+                role: AaType.value,
                 weight: 400,
               ),
             ),
@@ -1121,11 +1123,11 @@ class _PlacePickerState extends State<_PlacePicker> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (!widget.page) ...[
-                  BrockmannText(
+                  AaText(
                     widget.title,
-                    role: BrockmannType.value,
+                    role: AaType.value,
                     weight: 400,
-                    color: context.brockmann.accent,
+                    color: context.appearance.accent,
                   ),
                   const SizedBox(height: 16),
                 ],

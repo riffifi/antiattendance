@@ -1,4 +1,5 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import 'campus_design.dart';
@@ -10,7 +11,12 @@ import 'server_nfc_page.dart';
 import 'server_workspace.dart' show ServerMessage, serverError;
 
 class ServerPassesPage extends StatefulWidget {
-  const ServerPassesPage({super.key, required this.api, required this.active, this.initialOwn = true});
+  const ServerPassesPage({
+    super.key,
+    required this.api,
+    required this.active,
+    this.initialOwn = true,
+  });
   final bool initialOwn;
   final AaServerApi api;
   final bool active;
@@ -141,6 +147,28 @@ class ServerPassesPageState extends State<ServerPassesPage> {
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      CampusCommandBar(
+        active: widget.active,
+        commands: [
+          CampusCommand(
+            icon: Icons.nfc_rounded,
+            label: tr(context, 'NFC-пропуска', 'NFC passes'),
+            onPressed: _busy ? null : _openNfc,
+          ),
+          CampusCommand(
+            icon: Icons.person_add_rounded,
+            label: _own
+                ? tr(context, 'Разрешить', 'Grant access')
+                : tr(context, 'Запросить', 'Request access'),
+            onPressed: _busy ? null : _find,
+          ),
+          CampusCommand(
+            icon: Icons.refresh_rounded,
+            label: tr(context, 'Обновить', 'Refresh'),
+            onPressed: _busy ? null : refresh,
+          ),
+        ],
+      ),
       Expanded(
         child: CampusRefresh(
           onRefresh: refresh,
@@ -148,7 +176,7 @@ class ServerPassesPageState extends State<ServerPassesPage> {
             padding: AaPageLayout.insets(context),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              BrockmannSegmentedControl<bool>(
+              AaSegments<bool>(
                 options: const [true, false],
                 value: _own,
                 labelFor: (own) => own
@@ -236,13 +264,13 @@ class ServerPassesPageState extends State<ServerPassesPage> {
                     ),
                   ),
                 if (serverRows(_mine!['people']).isEmpty)
-                  BrockmannText(
+                  AaText(
                     tr(
                       context,
                       'Доступ пока никому не выдан',
                       'No access granted yet',
                     ),
-                    color: context.brockmann.secondary,
+                    color: context.appearance.secondary,
                   ),
               ],
               if (!_own && _received != null) ...[
@@ -265,13 +293,13 @@ class ServerPassesPageState extends State<ServerPassesPage> {
                     ].join(' · '),
                   ),
                 if (serverRows(_received!['passes']).isEmpty)
-                  BrockmannText(
+                  AaText(
                     tr(
                       context,
                       'Вам пока не открыли доступ',
                       'No passes shared with you yet',
                     ),
-                    color: context.brockmann.secondary,
+                    color: context.appearance.secondary,
                   ),
                 if (serverRows(_received!['requests']).isNotEmpty)
                   AaSectionHeading(
@@ -290,28 +318,6 @@ class ServerPassesPageState extends State<ServerPassesPage> {
             ],
           ),
         ),
-      ),
-      CampusCommandBar(
-        active: widget.active,
-        commands: [
-          CampusCommand(
-            icon: Icons.nfc_rounded,
-            label: tr(context, 'NFC-пропуска', 'NFC passes'),
-            onPressed: _busy ? null : _openNfc,
-          ),
-          CampusCommand(
-            icon: Icons.person_add_rounded,
-            label: _own
-                ? tr(context, 'Разрешить', 'Grant access')
-                : tr(context, 'Запросить', 'Request access'),
-            onPressed: _busy ? null : _find,
-          ),
-          CampusCommand(
-            icon: Icons.refresh_rounded,
-            label: tr(context, 'Обновить', 'Refresh'),
-            onPressed: _busy ? null : refresh,
-          ),
-        ],
       ),
     ],
   );
@@ -406,9 +412,9 @@ class _ServerPersonSearchPageState extends State<ServerPersonSearchPage> {
             width: 48,
             height: 48,
             child: AnimatedSwitcher(
-              duration: context.brockmann.motionReduced(context)
+              duration: context.appearance.motionReduced(context)
                   ? Duration.zero
-                  : context.brockmann.duration(context, 140),
+                  : context.appearance.duration(context, 140),
               layoutBuilder: (current, previous) => Stack(
                 alignment: Alignment.center,
                 children: [
@@ -445,7 +451,7 @@ class _ServerPersonSearchPageState extends State<ServerPersonSearchPage> {
         if (_busy) const CampusProgress.compact(),
         if (_error != null) ServerMessage(message: _error!),
         if (_people?.isEmpty == true)
-          BrockmannText(tr(context, 'Ничего не найдено', 'No matches found')),
+          AaText(tr(context, 'Ничего не найдено', 'No matches found')),
         for (final person in _people ?? <Map<String, dynamic>>[])
           CampusReveal(
             key: ValueKey(person['account_id']),

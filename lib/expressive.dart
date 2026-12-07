@@ -1,27 +1,20 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'campus_design.dart';
 import 'app_haptics.dart';
 import 'frontend/page_layout.dart';
 import 'l10n.dart';
 
 import 'package:flutter/material.dart';
-import 'package:brockmann/brockmann.dart';
 
 Future<T?> showExpressiveDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
-}) => showGeneralDialog<T>(
+}) => showDialog<T>(
   context: context,
   barrierDismissible: barrierDismissible,
-  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-  barrierColor: Colors.black.withValues(
-    alpha: context.brockmann.light ? .4 : .6,
-  ),
-  transitionDuration: context.brockmann.duration(context, 160),
-  pageBuilder: (context, _, _) =>
-      PredictiveBackSurface(child: builder(context)),
-  transitionBuilder: (context, animation, _, child) =>
-      BrockmannModalTransition(animation: animation, child: child),
+  builder: builder,
 );
 
 Future<T?> showExpressiveSheet<T>({
@@ -33,48 +26,45 @@ Future<T?> showExpressiveSheet<T>({
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  showDragHandle: false,
-  constraints: const BoxConstraints(maxWidth: double.infinity),
-  backgroundColor: context.brockmann.surface,
+  showDragHandle: showDragHandle,
+  constraints: const BoxConstraints(maxWidth: 640),
+  backgroundColor: context.appearance.surface,
   elevation: 0,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
   sheetAnimationStyle: AnimationStyle(
-    duration: context.brockmann.duration(context, 220),
-    reverseDuration: context.brockmann.duration(context, 200),
+    duration: context.appearance.duration(context, 220),
+    reverseDuration: context.appearance.duration(context, 200),
   ),
-  builder: (context) => PredictiveBackSurface(
-    child: AnimatedPadding(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 160),
-      curve: Curves.easeOutCubic,
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (showDragHandle) const SizedBox.shrink(),
-            Align(
-              alignment: Alignment.centerRight,
-              child: CampusTextAction(
-                label: tr(context, 'Закрыть', 'Close'),
-                onPressed: () => Navigator.of(context).pop(),
+  builder: (context) => AnimatedPadding(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 160),
+    curve: Curves.easeOutCubic,
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showDragHandle) const SizedBox.shrink(),
+          Align(
+            alignment: Alignment.centerRight,
+            child: CampusTextAction(
+              label: tr(context, 'Закрыть', 'Close'),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+          Flexible(
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: compact
+                    ? SingleChildScrollView(child: builder(context))
+                    : builder(context),
               ),
             ),
-            Flexible(
-              child: Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 960),
-                  child: compact
-                      ? SingleChildScrollView(child: builder(context))
-                      : builder(context),
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   ),
@@ -94,7 +84,7 @@ class ChoiceOption<T> {
   final bool selected, enabled;
 }
 
-/// Full-page Windows Phone choice list. Back returns null.
+/// Full-page choice list. Back returns null.
 Future<T?> showChoicePage<T>(
   BuildContext context, {
   required String title,
@@ -109,20 +99,17 @@ Future<T?> showChoicePage<T>(
         body: ListView(
           padding: AaPageLayout.insets(context),
           children: [
-            if (detail != null) ...[
-              BrockmannText(detail),
-              const SizedBox(height: 12),
-            ],
+            if (detail != null) ...[AaText(detail), const SizedBox(height: 12)],
             for (final option in options)
               CampusListItem(
                 showDivider: false,
                 headline: option.label,
                 supportingText: option.supporting,
                 trailing: option.selected
-                    ? BrockmannGlyph(
-                        BrockmannIcon.check,
+                    ? Icon(
+                        Icons.check_rounded,
                         size: 20,
-                        color: context.brockmann.accent,
+                        color: context.appearance.accent,
                       )
                     : null,
                 onTap: option.enabled
@@ -160,58 +147,34 @@ class AppPassPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selected = items.indexWhere((item) => item.selected);
-    if (items.any((item) => item.disabled)) {
-      return BrockmannButton(
-        label: selected < 0 ? hint : items[selected].label,
-        onPressed: !enabled
-            ? null
-            : () async {
-                final item =
-                    await showBrockmannActionSheet<PassPickerItem<String>>(
-                      context,
-                      title: hint,
-                      entries: [
-                        for (final item in items)
-                          BrockmannMenuEntry(
-                            value: item,
-                            label: item.label,
-                            enabled: !item.disabled,
-                            trailing: item.selected
-                                ? BrockmannGlyph(
-                                    BrockmannIcon.check,
-                                    size: 20,
-                                    color: context.brockmann.accent,
-                                  )
-                                : null,
-                          ),
-                      ],
-                    );
-                if (context.mounted && item != null) {
-                  AppHaptics.selection();
-                  onChanged([item]);
-                }
-              },
-      );
-    }
-    return BrockmannPicker(
-      label: hint,
-      options: [for (final item in items) item.label],
-      selected: selected < 0 ? 0 : selected,
-      onChanged: !enabled
+    return OutlinedButton.icon(
+      icon: const Icon(Icons.expand_more_rounded),
+      label: Text(selected < 0 ? hint : items[selected].label),
+      onPressed: !enabled
           ? null
-          : (index) {
-              AppHaptics.selection();
-              onChanged([items[index]]);
+          : () async {
+              final item = await showChoicePage<PassPickerItem<String>>(
+                context,
+                title: hint,
+                options: [
+                  for (final item in items)
+                    ChoiceOption(
+                      value: item,
+                      label: item.label,
+                      selected: item.selected,
+                      enabled: !item.disabled,
+                    ),
+                ],
+              );
+              if (context.mounted && item != null) {
+                AppHaptics.selection();
+                onChanged([item]);
+              }
             },
     );
   }
 }
 
-/// Makes popup-route animations follow Android's back gesture, including cancel.
-/// Pages use the theme's PredictiveBackPageTransitionsBuilder instead.
-typedef PredictiveBackSurface = BrockmannPredictiveBackSurface;
-
-/// Brockmann command band with typed app actions and Android Back dismissal.
 class AppActionMenu extends StatelessWidget {
   const AppActionMenu({
     super.key,
@@ -236,30 +199,11 @@ class AppActionMenu extends StatelessWidget {
           enabled: entry.enabled,
         ),
     ];
-    final selected = context.brockmann.windowsPhone
-        ? await showChoicePage<CampusMenuEntry>(
-            context,
-            title: title ?? tr(context, 'управление', 'manage'),
-            options: options,
-          )
-        : await showBrockmannActionSheet<CampusMenuEntry>(
-            context,
-            title: title ?? tr(context, 'управление', 'manage'),
-            entries: [
-              for (final entry in options)
-                BrockmannMenuEntry(
-                  value: entry.value,
-                  label: entry.label,
-                  enabled: entry.enabled,
-                  leading: entry.value.leading,
-                  trailing: entry.value.trailing,
-                  secondary: entry.supporting,
-                  destructive:
-                      entry.value.value == 'remove' ||
-                      entry.value.value == 'delete',
-                ),
-            ],
-          );
+    final selected = await showChoicePage<CampusMenuEntry>(
+      context,
+      title: title ?? tr(context, 'управление', 'manage'),
+      options: options,
+    );
     if (selected != null && context.mounted) {
       selected.onPressed?.call();
       onSelected(selected.value);

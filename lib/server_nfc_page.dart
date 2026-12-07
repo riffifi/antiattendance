@@ -1,11 +1,12 @@
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'campus_design.dart';
-import 'frontend/command_bar.dart';
 import 'frontend/page_layout.dart';
 import 'frontend/pass_status_panel.dart';
 import 'l10n.dart';
@@ -132,27 +133,10 @@ class _ServerNfcPassPageState extends State<ServerNfcPassPage>
     return CampusScaffold(
       appBar: CampusAppBar(
         title: Text(tr(context, 'NFC-пропуска', 'NFC passes')),
-      ),
-      bottomNavigationBar: CampusCommandBar(
-        commands: [
-          CampusCommand(
-            icon: c.running ? Icons.stop_rounded : Icons.nfc_rounded,
-            label: c.running
-                ? tr(context, 'Остановить', 'Stop')
-                : c.single
-                ? tr(context, 'Активировать пропуск', 'Activate pass')
-                : tr(context, 'Запустить очередь', 'Start queue'),
-            onPressed: c.busy || _enrolling
-                ? null
-                : c.running
-                ? c.stop
-                : c.selected.isEmpty
-                ? null
-                : _activate,
-          ),
-          CampusCommand(
-            icon: Icons.refresh_rounded,
-            label: tr(context, 'Обновить', 'Refresh'),
+        actions: [
+          IconButton.filledTonal(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: tr(context, 'Обновить', 'Refresh'),
             onPressed: enabled ? c.refresh : null,
           ),
         ],
@@ -160,7 +144,7 @@ class _ServerNfcPassPageState extends State<ServerNfcPassPage>
       body: ListView(
         padding: AaPageLayout.insets(context),
         children: [
-          BrockmannSegmentedControl<bool>(
+          AaSegments<bool>(
             options: const [true, false],
             value: c.single,
             labelFor: (single) => single
@@ -187,6 +171,23 @@ class _ServerNfcPassPageState extends State<ServerNfcPassPage>
             presented: (c.status['presented'] as num?)?.toInt() ?? 0,
             total: (c.status['total'] as num?)?.toInt() ?? 0,
           ),
+          FilledButton.icon(
+            icon: Icon(c.running ? Icons.stop_rounded : Icons.nfc_rounded),
+            label: Text(
+              c.running
+                  ? tr(context, 'Остановить', 'Stop')
+                  : c.single
+                  ? tr(context, 'Активировать пропуск', 'Activate pass')
+                  : tr(context, 'Запустить очередь', 'Start queue'),
+            ),
+            onPressed: c.busy || _enrolling
+                ? null
+                : c.running
+                ? c.stop
+                : c.selected.isEmpty
+                ? null
+                : _activate,
+          ),
           if (c.busy) const CampusProgress.compact(),
           if (c.error != null)
             ServerMessage(message: passError(context, c.error!)),
@@ -204,13 +205,13 @@ class _ServerNfcPassPageState extends State<ServerNfcPassPage>
                 LengthLimitingTextInputFormatter(3),
               ],
             ),
-            BrockmannText(
+            AaText(
               tr(
                 context,
                 'Свой пропуск всегда последний в очереди.',
                 'Your pass is always last in the queue.',
               ),
-              color: context.brockmann.secondary,
+              color: context.appearance.secondary,
             ),
           ],
           AaSectionHeading(
@@ -254,25 +255,25 @@ class _ServerNfcPassPageState extends State<ServerNfcPassPage>
               ].join(' · '),
             ),
           if (c.cards.isEmpty && !c.busy)
-            BrockmannText(
+            AaText(
               tr(
                 context,
                 'Вам пока не открыли доступ',
                 'No passes shared with you yet',
               ),
-              color: context.brockmann.secondary,
+              color: context.appearance.secondary,
             ),
           CampusDisclosure(
             key: const PageStorageKey('nfc-help'),
             title: tr(context, 'Как пользоваться', 'How to use'),
             children: [
-              BrockmannText(
+              AaText(
                 tr(
                   context,
                   'Держите приложение открытым и телефон разблокированным. Результат прохода проверяйте на турникете. Разрешения перепроверяются во время работы.',
                   'Keep this screen open and your phone unlocked. Check admission at the gate. Permissions are rechecked while active.',
                 ),
-                color: context.brockmann.secondary,
+                color: context.appearance.secondary,
               ),
             ],
           ),
@@ -446,13 +447,13 @@ class _ServerPassEnrollmentPageState extends State<ServerPassEnrollmentPage> {
         children: [
           if (widget.accountLabel != null)
             AaSectionHeading(title: widget.accountLabel!, lowercase: false),
-          BrockmannText(
+          AaText(
             tr(
               context,
               'Запросите у владельца код подтверждения МИРЭА. Повторный выпуск может изменить привязку пропуска.',
               'Ask the pass owner for their MIREA verification code. Issuing again may change the pass binding.',
             ),
-            color: context.brockmann.secondary,
+            color: context.appearance.secondary,
           ),
           const SizedBox(height: 24),
           CampusButton.text(
@@ -463,9 +464,9 @@ class _ServerPassEnrollmentPageState extends State<ServerPassEnrollmentPage> {
           ),
           if (message != null) ServerMessage(message: message!, isError: false),
           if (retryAt != null && retryAt!.isAfter(DateTime.now()))
-            BrockmannText(
+            AaText(
               '${tr(context, 'Повторить', 'Retry')} · ${TimeOfDay.fromDateTime(retryAt!).format(context)}',
-              color: context.brockmann.secondary,
+              color: context.appearance.secondary,
             ),
           if (error != null) ServerMessage(message: passError(context, error!)),
           CampusTextField(

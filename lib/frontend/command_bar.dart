@@ -17,7 +17,7 @@ class CampusCommand {
   final VoidCallback? onPressed;
 }
 
-/// Contextual actions in a tonal surface above the app dock.
+/// Inline actions that belong to a page section.
 class CampusCommandBar extends StatelessWidget {
   const CampusCommandBar({
     super.key,
@@ -31,7 +31,7 @@ class CampusCommandBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!active || commands.isEmpty) return const SizedBox.shrink();
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      color: Colors.transparent,
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -43,7 +43,7 @@ class CampusCommandBar extends StatelessWidget {
             for (final command in commands)
               Tooltip(
                 message: command.tooltip ?? command.label,
-                child: TextButton.icon(
+                child: FilledButton.tonalIcon(
                   icon: CampusIcon(command.icon, size: 20),
                   label: Text(command.label),
                   onPressed: command.onPressed == null
@@ -57,6 +57,41 @@ class CampusCommandBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Extra actions live in the header without obscuring page content.
+class CampusCommandMenu extends StatelessWidget {
+  const CampusCommandMenu({super.key, required this.commands});
+
+  final List<CampusCommand> commands;
+
+  @override
+  Widget build(BuildContext context) {
+    if (commands.length == 1) {
+      final command = commands.single;
+      return IconButton.filledTonal(
+        tooltip: command.tooltip ?? command.label,
+        icon: CampusIcon(command.icon, size: 20),
+        onPressed: command.onPressed,
+      );
+    }
+    return PopupMenuButton<CampusCommand>(
+      icon: const Icon(Icons.more_horiz_rounded),
+      onSelected: (command) => command.onPressed?.call(),
+      itemBuilder: (context) => [
+        for (final command in commands)
+          PopupMenuItem(
+            value: command,
+            enabled: command.onPressed != null,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CampusIcon(command.icon, size: 20),
+              title: Text(command.label),
+            ),
+          ),
+      ],
     );
   }
 }

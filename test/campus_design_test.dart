@@ -3,7 +3,6 @@ import 'package:antiattendance/screen_navigation.dart';
 
 import 'frontend_test_helpers.dart';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:antiattendance/l10n.dart';
 import 'package:antiattendance/update_service.dart';
@@ -104,13 +103,12 @@ void main() {
   if (Platform.environment.containsKey('CAMPUS_PREVIEW_DIR')) {
     setUpAll(() async {
       for (final (family, asset) in [
-        ('Geist', 'Geist.ttf'),
-        ('Geist Mono', 'GeistMono.ttf'),
+        ('Geist', 'Geist[wght].ttf'),
+        ('GeistMono', 'GeistMono[wght].ttf'),
       ]) {
-        await (FontLoader('packages/brockmann/$family')..addFont(
-              rootBundle.load('packages/brockmann/assets/fonts/$asset'),
-            ))
-            .load();
+        await (FontLoader(
+          '$family',
+        )..addFont(rootBundle.load('font/$asset'))).load();
       }
       await (FontLoader(
         'Geist',
@@ -151,9 +149,7 @@ void main() {
       expect(tester.takeException(), isNull);
       final bar = find.byType(CampusNavigation);
       for (final label in ['Schedule', 'Passes', 'Attendance']) {
-        await tester.tap(
-          find.descendant(of: bar, matching: find.text(label.toLowerCase())),
-        );
+        await tester.tap(find.descendant(of: bar, matching: find.text(label)));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
@@ -164,50 +160,51 @@ void main() {
       await tester.pumpAndSettle();
       final last = find.byKey(const ValueKey('c'));
       expect(
-        tester.getBottomLeft(last).dy,
-        lessThan(tester.getTopLeft(bar).dy),
+        tester.getTopLeft(last).dy,
+        greaterThan(tester.getBottomLeft(bar).dy),
       );
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     });
   }
 
-  testWidgets(
-    'Brockmann pivot keeps all destinations available and commits selection',
-    (tester) async {
-      var selected = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: StatefulBuilder(
-            builder: (context, setState) => Scaffold(
-              bottomNavigationBar: CampusNavigation(
-                selectedIndex: selected,
-                labels: const ['Attendance', 'Schedule', 'Passes'],
-                onDestinationSelected: (index) =>
-                    setState(() => selected = index),
-              ),
+  testWidgets('destination choices stay available and commit selection', (
+    tester,
+  ) async {
+    var selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            bottomNavigationBar: CampusNavigation(
+              selectedIndex: selected,
+              labels: const ['Attendance', 'Schedule', 'Passes'],
+              onDestinationSelected: (index) =>
+                  setState(() => selected = index),
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(BrockmannPivot), findsOneWidget);
-      await tester.ensureVisible(find.text('schedule'));
-      await tester.tap(find.text('schedule'));
-      await tester.pumpAndSettle();
-      expect(selected, 1);
-      expect(
-        tester.widget<BrockmannPivot>(find.byType(BrockmannPivot)).selected,
-        1,
-      );
-      await tester.ensureVisible(find.text('passes'));
-      await tester.tap(find.text('passes'));
-      await tester.pumpAndSettle();
-      expect(selected, 2);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
+    await tester.ensureVisible(find.text('Schedule'));
+    await tester.tap(find.text('Schedule'));
+    await tester.pumpAndSettle();
+    expect(selected, 1);
+    expect(
+      tester
+          .widget<CampusNavigation>(find.byType(CampusNavigation))
+          .selectedIndex,
+      1,
+    );
+    await tester.ensureVisible(find.text('Passes'));
+    await tester.tap(find.text('Passes'));
+    await tester.pumpAndSettle();
+    expect(selected, 2);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final (mode, language) in [
     (AppThemeMode.light, 'en'),
@@ -274,8 +271,8 @@ void main() {
         expect(find.text('v1.2.13'), findsOneWidget);
         expect(tester.takeException(), isNull);
         final github = tester.getCenter(find.byTooltip('GitHub'));
-        expect(github.dy, greaterThan(460));
-        expect(github.dy, lessThan(568));
+        expect(github.dy, inInclusiveRange(0, 64));
+        expect(find.byTooltip('GitHub').hitTestable(), findsOneWidget);
       },
     );
   }
@@ -368,12 +365,9 @@ void main() {
           if (index == 6) {
             showExpressiveDialog<void>(
               context: tester.element(find.byType(UpdatesPage)),
-              builder: (context) => BrockmannDialog(
+              builder: (context) => AlertDialog(
                 title: const Text('Rename account'),
-                content: const BrockmannTextField(
-                  label: 'Name',
-                  initialValue: 'Alex Morgan',
-                ),
+                content: const CampusTextField(label: 'Name'),
                 actions: [
                   CampusButton.text(
                     onPressed: () => Navigator.pop(context),
@@ -390,19 +384,15 @@ void main() {
           } else if (index == 7) {
             tester.state<NavigatorState>(find.byType(Navigator).first).pop();
             await tester.pumpAndSettle();
-            showBrockmannActionSheet<String>(
+            showChoicePage<String>(
               tester.element(find.byType(UpdatesPage)),
               title: 'Alex Morgan',
-              entries: const [
-                BrockmannMenuEntry(value: 'check', label: 'Check session'),
-                BrockmannMenuEntry(value: 'rename', label: 'Rename'),
-                BrockmannMenuEntry(value: 'login', label: 'Sign in again'),
-                BrockmannMenuEntry(value: 'group', label: 'Choose group'),
-                BrockmannMenuEntry(
-                  value: 'delete',
-                  label: 'Delete',
-                  destructive: true,
-                ),
+              options: const [
+                ChoiceOption(value: 'check', label: 'Check session'),
+                ChoiceOption(value: 'rename', label: 'Rename'),
+                ChoiceOption(value: 'login', label: 'Sign in again'),
+                ChoiceOption(value: 'group', label: 'Choose group'),
+                ChoiceOption(value: 'delete', label: 'Delete'),
               ],
             );
             await tester.pumpAndSettle();

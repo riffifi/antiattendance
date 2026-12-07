@@ -1,3 +1,4 @@
+import 'package:antiattendance/screen_navigation.dart';
 import 'package:antiattendance/aa_id.dart';
 import 'package:antiattendance/aa_id_page.dart';
 import 'package:antiattendance/app_theme.dart';
@@ -60,8 +61,8 @@ void main() {
       );
       await settleNetwork(tester);
       tester
-          .widget<NavigationBar>(find.byType(NavigationBar))
-          .onDestinationSelected!(3);
+          .widget<ScreenNavigation>(find.byType(ScreenNavigation))
+          .onSelected(3);
       await settleNetwork(tester);
       final scroll = find
           .descendant(
@@ -85,7 +86,9 @@ void main() {
       await tester.pageBack();
       await settleNetwork(tester);
       expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        tester
+            .widget<ScreenNavigation>(find.byType(ScreenNavigation))
+            .selectedIndex,
         3,
       );
     },

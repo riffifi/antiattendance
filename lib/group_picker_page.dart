@@ -1,6 +1,6 @@
-import 'campus_design.dart';
+import 'package:antiattendance/frontend/typography.dart';
 
-import 'package:brockmann/brockmann.dart';
+import 'campus_design.dart';
 
 import 'package:flutter/material.dart';
 
@@ -129,7 +129,7 @@ class _GroupPickerPageState extends State<GroupPickerPage> {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: BrockmannText(
+                  child: AaText(
                     _error!,
                     color: Theme.of(context).colorScheme.error,
                   ),

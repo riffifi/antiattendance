@@ -308,7 +308,7 @@ void main() {
       );
       await settleNetwork(tester);
       await tester.pumpAndSettle();
-      expect(find.text('Alex'), findsOneWidget);
+      expect(find.text('Alex'), findsWidgets);
       final enrollment = find.byKey(const ValueKey('enroll-pass-$ownId'));
       await tester.scrollUntilVisible(
         enrollment,

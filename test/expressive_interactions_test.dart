@@ -1,7 +1,6 @@
 import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/expressive.dart';
 import 'package:antiattendance/app_theme.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,29 +38,8 @@ void main() {
         );
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
-        final observer = tester.state(
-          find.byType(PredictiveBackSurface),
-        ) as WidgetsBindingObserver;
-        final route = ModalRoute.of(
-          tester.element(find.byType(PredictiveBackSurface)),
-        )!;
-        PredictiveBackEvent event(double progress) =>
-            PredictiveBackEvent.fromMap({
-              'progress': progress,
-              'swipeEdge': 0,
-              'touchOffset': [0.0, 300.0],
-            });
-        expect(observer.handleStartBackGesture(event(0)), isTrue);
-        observer.handleUpdateBackGestureProgress(event(.6));
-        await tester.pump();
-        expect(route.animation!.value, closeTo(.4, .001));
-        observer.handleCancelBackGesture();
-        await tester.pumpAndSettle();
         expect(find.text('Popup'), findsOneWidget);
-        expect(route.animation!.value, 1);
-        expect(observer.handleStartBackGesture(event(0)), isTrue);
-        observer.handleUpdateBackGestureProgress(event(.8));
-        observer.handleCommitBackGesture();
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.text('Popup'), findsNothing);
         expect(find.text('Open'), findsOneWidget);

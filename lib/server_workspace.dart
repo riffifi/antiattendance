@@ -1,6 +1,8 @@
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,7 +11,6 @@ import 'app_settings.dart';
 import 'app_theme.dart';
 import 'campus_design.dart';
 import 'expressive.dart';
-import 'frontend/command_bar.dart';
 import 'frontend/page_layout.dart';
 import 'l10n.dart';
 import 'pulse_api.dart';
@@ -291,7 +292,7 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
     try {
       final qr = await showExpressiveDialog<String>(
         context: context,
-        builder: (context) => BrockmannDialog(
+        builder: (context) => AlertDialog(
           title: Text(tr(context, 'Ссылка занятия', 'Class link')),
           content: CampusTextField(
             controller: controller,
@@ -446,64 +447,99 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
                   ),
                 ],
                 if (_refreshing) const CampusProgress.compact(),
-                if (lesson.isNotEmpty) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: BrockmannText(
-                          '${lesson['start']}–${lesson['end']}',
-                          role: BrockmannType.monoValue,
-                          color: context.brockmann.accentText,
-                        ),
+                if (lesson.isNotEmpty)
+                  Card(
+                    margin: EdgeInsets.zero,
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(26),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: AaText(
+                                  '${lesson['start']}–${lesson['end']}',
+                                  role: AaType.monoValue,
+                                  color: context.appearance.accentText,
+                                ),
+                              ),
+                              if (choices.length > 1)
+                                CampusTextAction(
+                                  icon: Icons.swap_horiz_rounded,
+                                  label: tr(context, 'Занятие', 'Class'),
+                                  onPressed: _busy || _refreshing
+                                      ? null
+                                      : () async {
+                                          final chosen = await showChoicePage<int>(
+                                            context,
+                                            title: tr(
+                                              context,
+                                              'Занятие',
+                                              'Class',
+                                            ),
+                                            options: [
+                                              for (final choice in choices)
+                                                ChoiceOption(
+                                                  value:
+                                                      choice['lesson_start']
+                                                          as int,
+                                                  label:
+                                                      '${choice['start']} · ${choice['subject']}',
+                                                  selected:
+                                                      choice['lesson_start'] ==
+                                                      _lessonStart,
+                                                ),
+                                            ],
+                                          );
+                                          if (mounted &&
+                                              chosen != null &&
+                                              chosen != _lessonStart) {
+                                            await _refresh(
+                                              lessonStart: chosen,
+                                              changeLesson: true,
+                                            );
+                                          }
+                                        },
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          AaText('${lesson['subject']}', role: AaType.heading),
+                          const SizedBox(height: 8),
+                          AaText(
+                            [lesson['location'], lesson['type']]
+                                .whereType<String>()
+                                .where((v) => v.trim().isNotEmpty)
+                                .join(' · '),
+                            color: context.appearance.secondary,
+                          ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: canMark ? _scan : null,
+                                icon: const Icon(Icons.qr_code_scanner_rounded),
+                                label: Text(tr(context, 'Сканировать', 'Scan')),
+                              ),
+                              IconButton.filledTonal(
+                                tooltip: tr(context, 'Вставить', 'Paste'),
+                                onPressed: canMark ? _paste : null,
+                                icon: const Icon(Icons.content_paste_rounded),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      if (choices.length > 1)
-                        CampusTextAction(
-                          icon: Icons.swap_horiz_rounded,
-                          label: tr(context, 'Занятие', 'Class'),
-                          onPressed: _busy || _refreshing
-                              ? null
-                              : () async {
-                                  final chosen = await showChoicePage<int>(
-                                    context,
-                                    title: tr(context, 'Занятие', 'Class'),
-                                    options: [
-                                      for (final choice in choices)
-                                        ChoiceOption(
-                                          value: choice['lesson_start'] as int,
-                                          label:
-                                              '${choice['start']} · ${choice['subject']}',
-                                          selected:
-                                              choice['lesson_start'] ==
-                                              _lessonStart,
-                                        ),
-                                    ],
-                                  );
-                                  if (mounted &&
-                                      chosen != null &&
-                                      chosen != _lessonStart) {
-                                    await _refresh(
-                                      lessonStart: chosen,
-                                      changeLesson: true,
-                                    );
-                                  }
-                                },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  BrockmannText(
-                    '${lesson['subject']}',
-                    role: BrockmannType.heading,
-                  ),
-                  const SizedBox(height: 8),
-                  BrockmannText(
-                    [lesson['location'], lesson['type']]
-                        .whereType<String>()
-                        .where((v) => v.trim().isNotEmpty)
-                        .join(' · '),
-                    color: context.brockmann.secondary,
-                  ),
-                ] else if (me['connected'] == true)
+                    ),
+                  )
+                else if (me['connected'] == true)
                   AaEmptyState(
                     title: tr(
                       context,
@@ -516,11 +552,24 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
                       'Attendance opens 30 minutes before class and closes 30 minutes after it.',
                     ),
                   ),
+                const SizedBox(height: 8),
+                CampusListItem(
+                  headline: tr(context, 'За день', 'Today'),
+                  leading: const Icon(Icons.table_rows_outlined),
+                  navigation: true,
+                  onTap: _api == null
+                      ? null
+                      : () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => ServerTodayPage(api: _api!),
+                          ),
+                        ),
+                ),
                 if (_state?['schedule_error'] != null)
                   ServerMessage(message: '${_state!['schedule_error']}'),
                 if (_error != null) ServerMessage(message: _error!),
                 if (groups.length > 1)
-                  BrockmannPicker(
+                  AaPicker(
                     label: tr(context, 'Группа', 'Group'),
                     options: [
                       tr(context, 'Все группы', 'All groups'),
@@ -568,51 +617,20 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
                     ),
                   ),
                 ),
-                for (final (index, person) in visible.indexed)
-                  BrockmannFeather(index: index, child: _person(person)),
+                for (final person in visible)
+                  AaRevealSlot(child: _person(person)),
                 if (visible.isEmpty && _state?['schedule_error'] == null)
-                  BrockmannText(
+                  AaText(
                     tr(
                       context,
                       'Список людей появится для выбранного занятия.',
                       'People appear for the selected class.',
                     ),
-                    color: context.brockmann.secondary,
+                    color: context.appearance.secondary,
                   ),
               ],
             ),
           ),
-        ),
-        CampusCommandBar(
-          active: _tab == 0,
-          commands: [
-            CampusCommand(
-              icon: Icons.qr_code_scanner_rounded,
-              label: tr(context, 'Сканировать', 'Scan'),
-              onPressed: canMark ? _scan : null,
-            ),
-            CampusCommand(
-              icon: Icons.content_paste_rounded,
-              label: tr(context, 'Вставить', 'Paste'),
-              onPressed: canMark ? _paste : null,
-            ),
-            CampusCommand(
-              icon: Icons.table_rows_outlined,
-              label: tr(context, 'За день', 'Today'),
-              onPressed: _api == null
-                  ? null
-                  : () => Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => ServerTodayPage(api: _api!),
-                      ),
-                    ),
-            ),
-            CampusCommand(
-              icon: Icons.refresh_rounded,
-              label: tr(context, 'Обновить', 'Refresh'),
-              onPressed: _busy ? null : _refresh,
-            ),
-          ],
         ),
       ],
     );
@@ -742,11 +760,11 @@ class ServerMessage extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 16),
     child: Semantics(
       liveRegion: true,
-      child: BrockmannText(
+      child: AaText(
         message,
         color: isError
             ? Theme.of(context).colorScheme.error
-            : context.brockmann.secondary,
+            : context.appearance.secondary,
       ),
     ),
   );

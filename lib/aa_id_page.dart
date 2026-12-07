@@ -1,6 +1,7 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 
 import 'aa_id.dart';
@@ -162,10 +163,10 @@ class _AaIdSignInPageState extends State<AaIdSignInPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
           children: [
-            BrockmannText(
+            AaText(
               'ANTIATTENDANCE',
-              role: BrockmannType.label,
-              color: context.brockmann.secondary,
+              role: AaType.label,
+              color: context.appearance.secondary,
             ),
             const SizedBox(height: 48),
             CampusHeader(
@@ -176,7 +177,7 @@ class _AaIdSignInPageState extends State<AaIdSignInPage> {
                 'One account per person',
               ),
             ),
-            BrockmannText(
+            AaText(
               tr(
                 context,
                 'Войдите с помощью QR-кода МИРЭА. Сессия университета хранится на сервере, на телефоне — только токены AA ID.',
@@ -305,25 +306,25 @@ class _AaIdAccountPageState extends State<AaIdAccountPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
           children: [
-            BrockmannText(
+            AaText(
               tr(
                 context,
                 'Привязан к аккаунту МИРЭА',
                 'Bound to a MIREA account',
               ),
-              role: BrockmannType.body,
+              role: AaType.body,
               weight: 400,
-              color: context.brockmann.secondary,
+              color: context.appearance.secondary,
             ),
             if (session?.groupName != null) ...[
               const SizedBox(height: 8),
-              BrockmannText(session!.groupName!),
+              AaText(session!.groupName!),
             ],
             const SizedBox(height: 8),
-            BrockmannText(
+            AaText(
               AaId.url,
-              role: BrockmannType.caption,
-              color: context.brockmann.secondary,
+              role: AaType.caption,
+              color: context.appearance.secondary,
             ),
             const SizedBox(height: 20),
             CampusSectionTitle(tr(context, 'Устройства', 'Devices')),

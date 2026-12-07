@@ -1,13 +1,13 @@
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
-import 'package:brockmann/brockmann.dart';
 
 import 'app_haptics.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'app_theme.dart';
-import 'frontend/page_layout.dart';
 export 'editorial_controls.dart';
 export 'frontend/pull_to_refresh.dart';
 export 'campus_models.dart';
@@ -69,21 +69,24 @@ class CampusHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sharedHeading =
-        BrockmannNavigationScope.of(context)?.headingVisible ?? false;
     return Padding(
-      padding: EdgeInsets.only(
-        left: AaPageLayout.titleNudge(context),
-        right: AaPageLayout.titleNudge(context),
-        bottom: sharedHeading
-            ? (subtitle.isEmpty && trailing == null ? 0 : 20)
-            : 32,
-      ),
-      child: BrockmannPageHeader(
-        title: title.toLowerCase(),
-        reuseNavigationHeading: true,
-        subtitle: subtitle.isEmpty ? null : subtitle,
-        actions: trailing == null ? const [] : [trailing!],
+      padding: const EdgeInsets.only(top: 6, bottom: 20),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AaText(title, role: AaType.title),
+              if (subtitle.isNotEmpty)
+                AaText(subtitle, color: context.appearance.secondary),
+            ],
+          ),
+          ?trailing,
+        ],
       ),
     );
   }
@@ -121,11 +124,10 @@ class _CampusPressableState extends State<CampusPressable> {
     },
     onPointerUp: (_) => _release(),
     onPointerCancel: (_) => _release(),
-    child: BrockmannMotion(
-      value: _pressed && widget.enabled ? 1 : 0,
-      milliseconds: _pressed ? 60 : 160,
-      builder: (context, value) =>
-          Transform.scale(scale: 1 - .015 * value, child: widget.child),
+    child: AnimatedScale(
+      duration: context.appearance.duration(context, _pressed ? 60 : 160),
+      scale: _pressed && widget.enabled ? .985 : 1,
+      child: widget.child,
     ),
   );
 }
@@ -174,10 +176,7 @@ class _CampusDisclosureState extends State<CampusDisclosure> {
 
   void _toggle() {
     final next = !_expanded;
-    BrockmannFeedbackScope.play(
-      context,
-      next ? BrockmannSound.open : BrockmannSound.close,
-    );
+    AppHaptics.selection();
     setState(() => _open = next);
     PageStorage.maybeOf(context)
         ?.writeState(context, next, identifier: _storageIdentifier);
@@ -192,7 +191,7 @@ class _CampusDisclosureState extends State<CampusDisclosure> {
       children: [
         Semantics(
           expanded: open,
-          child: BrockmannPressable(
+          child: AaPressable(
             label: [
               widget.title,
               widget.subtitle,
@@ -207,20 +206,20 @@ class _CampusDisclosureState extends State<CampusDisclosure> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        BrockmannText(
+                        AaText(
                           widget.title,
-                          role: BrockmannType.value,
+                          role: AaType.value,
                           weight: 400,
                           color: pressed
-                              ? context.brockmann.accent
-                              : context.brockmann.foreground,
+                              ? context.appearance.accent
+                              : context.appearance.foreground,
                         ),
                         if (widget.subtitle != null) ...[
                           const SizedBox(height: 6),
-                          BrockmannText(
+                          AaText(
                             widget.subtitle!,
-                            role: BrockmannType.caption,
-                            color: context.brockmann.secondary,
+                            role: AaType.caption,
+                            color: context.appearance.secondary,
                           ),
                         ],
                       ],
@@ -237,17 +236,17 @@ class _CampusDisclosureState extends State<CampusDisclosure> {
                           Container(
                             width: 14,
                             height: 1.5,
-                            color: context.brockmann.foreground,
+                            color: context.appearance.foreground,
                           ),
                           AnimatedContainer(
                             key: const ValueKey('disclosure-vertical-stroke'),
-                            duration: context.brockmann.motionReduced(context)
+                            duration: context.appearance.motionReduced(context)
                                 ? Duration.zero
-                                : context.brockmann.duration(context, 160),
+                                : context.appearance.duration(context, 160),
                             curve: Curves.easeInOutCubic,
                             width: 1.5,
                             height: open ? 0 : 14,
-                            color: context.brockmann.foreground,
+                            color: context.appearance.foreground,
                           ),
                         ],
                       ),
@@ -258,11 +257,11 @@ class _CampusDisclosureState extends State<CampusDisclosure> {
             ),
           ),
         ),
-        if (context.brockmann.motionReduced(context)) ...[
+        if (context.appearance.motionReduced(context)) ...[
           if (open) ...widget.children,
         ] else
           AnimatedSize(
-            duration: context.brockmann.duration(context, 160),
+            duration: context.appearance.duration(context, 160),
             curve: Curves.easeInOutCubic,
             alignment: Alignment.topCenter,
             child: open
@@ -283,18 +282,18 @@ class CampusValueTransition extends StatelessWidget {
   const CampusValueTransition(
     this.text, {
     super.key,
-    this.role = BrockmannType.body,
+    this.role = AaType.body,
     this.color,
   });
   final String text;
-  final BrockmannType role;
+  final AaType role;
   final Color? color;
   @override
   Widget build(BuildContext context) {
-    if (context.brockmann.motionReduced(context)) {
-      return BrockmannText(text, role: role, color: color);
+    if (context.appearance.motionReduced(context)) {
+      return AaText(text, role: role, color: color);
     }
-    final duration = context.brockmann.duration(context, 140);
+    final duration = context.appearance.duration(context, 140);
     return AnimatedSize(
       duration: duration,
       curve: Curves.easeOutCubic,
@@ -329,12 +328,7 @@ class CampusValueTransition extends StatelessWidget {
               ?current,
             ],
           ),
-          child: BrockmannText(
-            text,
-            key: ValueKey(text),
-            role: role,
-            color: color,
-          ),
+          child: AaText(text, key: ValueKey(text), role: role, color: color),
         ),
       ),
     );
@@ -347,10 +341,10 @@ class CampusReveal extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
-    if (context.brockmann.motionReduced(context)) return child;
+    if (context.appearance.motionReduced(context)) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: context.brockmann.duration(context, 140),
+      duration: context.appearance.duration(context, 140),
       curve: Curves.easeOutCubic,
       child: child,
       builder: (context, value, child) => Opacity(
@@ -372,11 +366,11 @@ class CampusSectionTitle extends StatelessWidget {
     padding: const EdgeInsets.only(top: 20, bottom: 8),
     child: Semantics(
       header: true,
-      child: BrockmannText(
+      child: AaText(
         title.toLowerCase(),
-        role: BrockmannType.value,
+        role: AaType.value,
         weight: 400,
-        color: context.brockmann.accent,
+        color: context.appearance.accent,
       ),
     ),
   );
@@ -457,11 +451,17 @@ class CampusNavigation extends StatelessWidget {
       heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 960),
-        child: BrockmannPivot(
-          options: labels,
-          selected: selectedIndex,
-          compact: true,
-          onChanged: onDestinationSelected,
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          children: [
+            for (final (index, label) in labels.indexed)
+              ChoiceChip(
+                label: Text(label),
+                selected: selectedIndex == index,
+                onSelected: (_) => onDestinationSelected(index),
+              ),
+          ],
         ),
       ),
     ),
@@ -721,5 +721,42 @@ class CampusAppBar extends StatelessWidget implements PreferredSizeWidget {
     leadingWidth: leadingWidth ?? 56,
     automaticallyImplyLeading: automaticallyImplyLeading,
     leading: leading,
+  );
+}
+
+class AaRevealSlot extends StatelessWidget {
+  const AaRevealSlot({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class AaResponsiveColumns extends StatelessWidget {
+  const AaResponsiveColumns({
+    super.key,
+    required this.breakpoint,
+    required this.flex,
+    required this.spacing,
+    required this.children,
+  });
+  final double breakpoint, spacing;
+  final List<int> flex;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final wide = bounds.maxWidth >= breakpoint;
+      return Flex(
+        direction: wide ? Axis.horizontal : Axis.vertical,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (index, child) in children.indexed) ...[
+            if (index != 0) SizedBox(width: spacing, height: spacing),
+            if (wide) Expanded(flex: flex[index], child: child) else child,
+          ],
+        ],
+      );
+    },
   );
 }

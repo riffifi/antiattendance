@@ -1,4 +1,4 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import '../campus_design.dart';
@@ -27,7 +27,7 @@ class PassStatusPanel extends StatelessWidget {
   final int selectedCount, remainingSeconds, presented, total;
   @override
   Widget build(BuildContext context) {
-    final t = context.brockmann;
+    final t = context.appearance;
     final title = running
         ? single
               ? tr(context, 'Пропуск активен', 'Pass is active')
@@ -75,13 +75,20 @@ class PassStatusPanel extends StatelessWidget {
     return Semantics(
       liveRegion: running,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        margin: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: running
+              ? Theme.of(context).colorScheme.secondaryContainer
+              : t.surface,
+          borderRadius: BorderRadius.circular(26),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CampusValueTransition(
               title,
-              role: BrockmannType.caption,
+              role: AaType.caption,
               color: t.secondary,
             ),
             if (hasPasses || running) ...[
@@ -100,29 +107,25 @@ class PassStatusPanel extends StatelessWidget {
                         '{count} passes selected',
                         {'count': selectedCount},
                       ),
-                role: BrockmannType.heading,
+                role: AaType.heading,
               ),
             ],
             const SizedBox(height: 12),
-            BrockmannText(
-              detail,
-              role: BrockmannType.caption,
-              color: t.secondary,
-            ),
+            AaText(detail, role: AaType.caption, color: t.secondary),
             if (running && !single) ...[
               const SizedBox(height: 16),
               CampusProgress.linear(
                 value: total == 0 ? 0 : (presented / total).clamp(0, 1),
               ),
               const SizedBox(height: 8),
-              BrockmannText(
+              AaText(
                 trf(
                   context,
                   'Предъявлено: {count} из {total}',
                   'Presented: {count} of {total}',
                   {'count': presented, 'total': total},
                 ),
-                role: BrockmannType.caption,
+                role: AaType.caption,
               ),
             ],
           ],

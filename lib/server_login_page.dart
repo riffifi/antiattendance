@@ -1,8 +1,9 @@
+import 'package:antiattendance/frontend/typography.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 
 import 'aa_id.dart';
@@ -205,16 +206,16 @@ class _ServerLoginPageState extends State<ServerLoginPage>
       child: ListView(
         padding: AaPageLayout.insets(context),
         children: [
-          BrockmannText(
+          AaText(
             tr(
               context,
               'Подтвердите вход через МИРЭА',
               'Approve sign-in with MIREA',
             ),
-            role: BrockmannType.heading,
+            role: AaType.heading,
           ),
           const SizedBox(height: 12),
-          BrockmannText(
+          AaText(
             tr(
               context,
               'Отсканируйте QR-код и подтвердите вход. Сервер завершит подключение автоматически.',
@@ -271,7 +272,7 @@ class _ServerLoginPageState extends State<ServerLoginPage>
               _error == null) ...[
             const Center(child: CampusProgress.compact()),
             const SizedBox(height: 16),
-            BrockmannText(
+            AaText(
               tr(
                 context,
                 'Завершаем вход на сервере…',
@@ -286,7 +287,7 @@ class _ServerLoginPageState extends State<ServerLoginPage>
             ),
           if (_error != null) ...[
             const SizedBox(height: 20),
-            BrockmannText(_error!, color: context.brockmann.danger),
+            AaText(_error!, color: context.appearance.danger),
             const SizedBox(height: 12),
             CampusButton.filled(
               onPressed: _polling ? null : _start,

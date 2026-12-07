@@ -1,4 +1,5 @@
-import 'package:brockmann/brockmann.dart';
+import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/material.dart';
 
 import '../accounts.dart';
@@ -72,8 +73,8 @@ class AttendanceAccountRow extends StatelessWidget {
         : result?.state == ApprovalState.approved
         ? context.palette.success
         : context.palette.muted;
-    final t = context.brockmann;
-    return BrockmannPressable(
+    final t = context.appearance;
+    return AaPressable(
       label: '',
       excludeSemantics: false,
       selected: selected,
@@ -96,12 +97,12 @@ class AttendanceAccountRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  BrockmannText(account.label, role: BrockmannType.value, weight: 400),
+                  AaText(account.label, role: AaType.value, weight: 400),
                   if (account.groupName != null) ...[
                     const SizedBox(height: 4),
-                    BrockmannText(
+                    AaText(
                       account.groupName!,
-                      role: BrockmannType.caption,
+                      role: AaType.caption,
                       color: t.secondary,
                     ),
                   ],
@@ -116,26 +117,26 @@ class AttendanceAccountRow extends StatelessWidget {
                   ),
                   if (status != null) ...[
                     const SizedBox(height: 8),
-                    BrockmannText(
+                    AaText(
                       trMessage(context, status),
-                      role: BrockmannType.caption,
+                      role: AaType.caption,
                       color: color,
                     ),
                   ],
                   if (expired) ...[
                     const SizedBox(height: 8),
-                    BrockmannText(
+                    AaText(
                       sessionStatus,
-                      role: BrockmannType.caption,
+                      role: AaType.caption,
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ],
                   if (sessionCheck != null &&
                       sessionCheck != sessionStatus) ...[
                     const SizedBox(height: 8),
-                    BrockmannText(
+                    AaText(
                       sessionCheck!,
-                      role: BrockmannType.caption,
+                      role: AaType.caption,
                       color: t.secondary,
                     ),
                   ],
@@ -183,13 +184,13 @@ class AttendanceAccountRow extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            BrockmannText(
+                            AaText(
                               account.label,
-                              role: BrockmannType.heading,
+                              role: AaType.heading,
                               weight: 400,
                             ),
                             const SizedBox(height: 12),
-                            BrockmannText(sessionStatus),
+                            AaText(sessionStatus),
                             const SizedBox(height: 16),
                             Wrap(
                               spacing: 16,

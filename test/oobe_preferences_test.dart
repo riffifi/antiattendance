@@ -5,28 +5,12 @@ import 'package:antiattendance/app_settings.dart';
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/app_tutorial.dart';
 import 'package:antiattendance/campus_design.dart';
-import 'package:brockmann/brockmann.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'server_workspace_test.dart' show settleNetwork;
-
-class _Audio implements BrockmannSoundBackend {
-  final played = <BrockmannSound>[];
-  @override
-  Future<bool> prepare() async => true;
-  @override
-  Future<void> play(BrockmannSound cue, double gain) async {
-    played.add(cue);
-  }
-
-  @override
-  Future<void> stop() async {}
-  @override
-  Future<void> dispose() async {}
-}
 
 class _DelayedSounds extends AppSettingsStore {
   final initialSounds = Completer<bool>();
@@ -40,7 +24,7 @@ class _DelayedSounds extends AppSettingsStore {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
-  tearDown(() => AppHaptics.controller = null);
+  tearDown(() => AppHaptics.soundsEnabled = true);
 
   testWidgets('late sound read cannot overwrite a new setup choice', (
     tester,
@@ -87,24 +71,6 @@ void main() {
           .onPressed,
       isNull,
     );
-  });
-
-  test('AA actions use the shared sound controller and respect off', () async {
-    final backend = _Audio();
-    final feedback = BrockmannFeedbackController(backend: backend);
-    addTearDown(feedback.dispose);
-    await feedback.configure(
-      mode: BrockmannSoundMode.subtle,
-      haptics: BrockmannHapticMode.off,
-    );
-    AppHaptics.controller = feedback;
-    AppHaptics.selection();
-    await Future<void>.delayed(Duration.zero);
-    expect(backend.played, [BrockmannSound.select]);
-    await feedback.configure(mode: BrockmannSoundMode.off);
-    AppHaptics.navigation();
-    await Future<void>.delayed(Duration.zero);
-    expect(backend.played, hasLength(1));
   });
 
   testWidgets(

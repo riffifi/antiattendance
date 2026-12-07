@@ -20,76 +20,9 @@ with a language override in Settings.
 2. Select accounts and scan a lecture QR or paste its link to submit attendance.
 3. Use Settings → Legacy for the local-account workflows described below.
 
-AA’s UI uses the vendored [Brockmann Flutter library](third_party/brockmann/README.md)
-from `riffifi/brockmann-flutter`, including its theme tokens, Geist typography,
-press foundation, switches, checkboxes, buttons, fields, progress, full-page
-pickers, command bands and calendar. The package is included under
-`third_party/brockmann`; builds do not depend on a neighboring checkout.
-AA-specific adapters retain input formatting, rich content, localized labels,
-accessibility actions and callback behavior. Android launcher widgets use matching
-flat monochrome surfaces and Geist on Android 8+. Their provider IDs and actions
-remain compatible with existing widgets.
-
-The frontend uses a shared adaptive application frame: a title pivot on phones
-and a navigation list on larger screens. Attendance, schedule, passes and settings
-use one page rhythm, flat sections and fixed primary actions where needed. Light,
-Dark and Black appearances use Geist typography, thin rules and rectangular
-controls. Dialogs and sheets support native back, safe system insets and reduced
-motion. See [frontend structure](docs/frontend.md).
-
-### Owner approval in Telegram
-
-On Passes, tap **Request access** for a person, then confirm the request in
-`@AntiAttendancebot`. The pass owner first verifies their account through MIREA
-in the bot, then approves or denies each Telegram person separately. Owners can
-revoke a person from the bot's account menu. Return to the app and refresh after
-a decision. Approvals do not replace Pulse sign-in or enrollment verification.
-
-The app keeps a private, random pass credential in secure storage per server.
-Telegram links are expiring handoffs and do not contain that credential. Pass
-numbers obtained through approvals are excluded from the saved snapshot.
-Revocation blocks new server operations and stops active queues on synchronization;
-offline native activation is capped at five minutes. Pass use requires the updated
-server; local Legacy passes cannot bypass owner approvals.
-
-### Pass testing
-
-On **Attendance (01)**, swipe downward on the left navigation rail **five times**.
-The **Developer (00)** tab appears until the app closes; it has no Settings or logo shortcut.
-Open **Pass testing** there and enter the separate daily admin
-password from the authenticated server panel's **Pass testing** section. The app
-saves it in secure storage for that server until expiry or rejection, then asks
-for the new password. The password rotates at midnight in Moscow. Turning testing
-off removes the saved password. Owner agreement flags remain unchanged; Pulse
-sign-in and verification still apply. Test-only pass numbers are not persisted
-in the normal snapshot, and native NFC activation cannot outlive the test deadline.
-
-### Legacy local-account workflows
-
-In Settings → Legacy, tap **Add**, choose Single user or Multiple users, and finish
-MIREA sign-in. Local recovery and QR/Nearby session transfer remain available.
-Existing legacy synchronization compatibility is retained. Local credentials
-therefore still exist on devices using Legacy; the app does not claim a wholly
-server-only credential store.
-
-**Legacy batch account adding (Android):** choose 1–10 users, name their cards, and scan each QR preview. Tap a card for the full QR and sign-in page; **Overview** returns to the cards without closing the login. Approved previews become green ticks. Open those cards and tap **Continue** inside the MIREA WebView. An account is saved only after Pulse confirms its session; the card then says **Account saved**. Existing saved accounts remain if you leave a batch early. Every login uses its own WebView cookie/storage profile. Devices without WebView multi-profile support and iOS use single sign-in. Update Android System WebView if batch sign-in is unavailable.
-
-On Android, add either the 1×1 icon widget or the 2×1 labeled widget to the home screen for a one-tap shortcut to scanning with every saved account. The widget opens the scanner; attendance is sent only after it sees a lecture QR code. Launcher widgets are not available in the iOS build.
-
-Use a Legacy account’s **Actions → Rename** menu to change its local label without signing in again. With several accounts, the account list offers search by name or assigned group; search does not change the selected accounts.
-
-In Legacy, the sign-in screen displays MIREA’s current QR challenge directly in the app. Scan it with another device and approve the login; the app checks approval in the university page’s cookie context and submits MIREA’s login continuation. Pulse cookies are checked during redirects as well as after page loads. MIREA handles MFA. **Refresh QR code** starts a new challenge; **Other sign-in options** reveals the original university page. QR challenges remain in memory and are not stored or included in transfers. The sign-in screen has **− / +** controls below the WebView to shrink or enlarge the MIREA page when a form is cut off on a phone.
-
-Group assignments sync with the session server independently of login cookies.
-Use **Settings → My group** to fetch only that group’s accounts and passes, or
-**All groups** for the complete server list. The group selector on Attendance
-filters visible accounts and keeps bulk selection within the chosen group.
-Update the separate server repository before enabling group-only synchronization.
-
-Session expiry is read from recognized login-cookie metadata or an embedded
-session expiry, and is included in server synchronization. Browser sessions and
-opaque cookies may expose no date; those remain “Session expiry unknown”. Digital
-pass access-token lifetimes are not used as login expiry dates.
+AA uses Flutter Material 3 with Geist, light, dark and AMOLED themes, and
+Android system colors when available. Open the menu in the header to switch
+screens on phones. Larger screens use a navigation rail.
 
 ## Interface
 

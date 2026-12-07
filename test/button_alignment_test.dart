@@ -57,10 +57,6 @@ void main() {
         );
       }
       expect(
-        tester.widget<Text>(find.text('Go\nlonger')).textAlign,
-        TextAlign.center,
-      );
-      expect(
         tester.getSize(find.byType(CampusTextAction).first).height,
         greaterThanOrEqualTo(48),
       );

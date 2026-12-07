@@ -1,6 +1,7 @@
 import 'package:brockmann/brockmann.dart';
 
 import 'updates_page.dart';
+import 'alert_settings_page.dart';
 import 'schedule_storage_page.dart';
 import 'frontend/settings_view.dart';
 import 'frontend/page_layout.dart';
@@ -572,6 +573,21 @@ class _SettingsPageState extends State<SettingsPage> {
         ]),
         if (Theme.of(context).platform == TargetPlatform.android)
           SettingsSection(tr(context, 'Каждый день', 'Daily tools'), [
+            CampusListItem(
+              navigation: true,
+              showDivider: false,
+              headline: tr(
+                context,
+                'Уведомления',
+                'Notifications',
+              ).toLowerCase(),
+              supportingText: tr(
+                context,
+                'Запросы, занятия и напоминания о входе',
+                'Requests, classes and sign-in reminders',
+              ),
+              onTap: () => _openPage(const AlertSettingsPage()),
+            ),
             CampusListItem(
               showDivider: false,
               headline: tr(

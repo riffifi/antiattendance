@@ -10,7 +10,8 @@ import 'server_nfc_page.dart';
 import 'server_workspace.dart' show ServerMessage, serverError;
 
 class ServerPassesPage extends StatefulWidget {
-  const ServerPassesPage({super.key, required this.api, required this.active});
+  const ServerPassesPage({super.key, required this.api, required this.active, this.initialOwn = true});
+  final bool initialOwn;
   final AaServerApi api;
   final bool active;
   @override
@@ -19,7 +20,8 @@ class ServerPassesPage extends StatefulWidget {
 
 class ServerPassesPageState extends State<ServerPassesPage> {
   Map<String, dynamic>? _mine, _received;
-  bool _busy = false, _own = true, _routeOpen = false;
+  bool _busy = false, _routeOpen = false;
+  late bool _own = widget.initialOwn;
   String? _error;
   @override
   void initState() {

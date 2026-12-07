@@ -365,7 +365,7 @@ abstract final class AaId {
     } on AaIdException catch (error) {
       if (identical(session, current) &&
           (error.status == 401 || error.status == 403)) {
-        await _forget();
+        await _forget(expired: true);
       }
       rethrow;
     } finally {
@@ -420,7 +420,7 @@ abstract final class AaId {
     }
   }
 
-  static Future<void> _forget() async {
+  static Future<void> _forget({bool expired = false}) async {
     session = null;
     _refreshing = null;
     _refreshSession = null;
@@ -428,7 +428,7 @@ abstract final class AaId {
     // Derived copies must not outlive sign-out, including scheduled notices.
     try {
       await const MethodChannel('antiattendance/study_summary')
-          .invokeMethod<void>('reset');
+          .invokeMethod<void>('reset', {'expired': expired});
     } catch (_) {
       /* Unavailable on platforms without the native scheduler. */
     }

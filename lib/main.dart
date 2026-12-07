@@ -47,6 +47,11 @@ import 'settings_page.dart';
 import 'update_service.dart';
 import 'study_summary.dart';
 import 'study_summary_page.dart';
+import 'alert_sync.dart';
+import 'alert_coordinator.dart';
+
+@pragma('vm:entry-point')
+Future<void> appAlertsBackground() => runAppAlertsBackground();
 
 @pragma('vm:entry-point')
 Future<void> studySummaryBackground() => runStudySummaryBackground();
@@ -75,6 +80,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
   final UpdateController _updates = UpdateController();
   final _feedback = BrockmannFeedbackController();
   String? _language;
+  late final _alerts = AppAlertCoordinator(language: () => _language ?? 'en');
   AppThemeMode _themeMode = AppThemeMode.light;
 
   @override
@@ -84,6 +90,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
     _updates.addListener(_notifyUpdate);
     if (Platform.isAndroid) AppHaptics.controller = _feedback;
     DebugFrameMonitor.start();
+    if (Platform.isAndroid) _alerts.start();
     if (Platform.isAndroid) {
       studySummaryChannel.setMethodCallHandler((call) async {
         if (call.method == 'openSummary') {
@@ -143,6 +150,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
 
   @override
   void dispose() {
+    _alerts.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _updateTimer?.cancel();
     if (Platform.isAndroid) _updatesChannel.setMethodCallHandler(null);
@@ -158,6 +166,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (Platform.isAndroid) _alerts.resume(state == AppLifecycleState.resumed);
     if (state == AppLifecycleState.resumed) {
       unawaited(_loadAppearance());
       unawaited(_updates.check(force: false));

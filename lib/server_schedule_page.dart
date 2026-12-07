@@ -32,11 +32,13 @@ class ServerSchedulePage extends StatefulWidget {
     required this.active,
     this.cache,
     this.now,
+    this.initialDate,
   });
   final AaServerApi api;
   final bool active;
   final ServerScheduleCache? cache;
   final DateTime Function()? now;
+  final DateTime? initialDate;
   @override
   State<ServerSchedulePage> createState() => ServerSchedulePageState();
 }
@@ -76,6 +78,11 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
   @override
   void initState() {
     super.initState();
+    final date = widget.initialDate;
+    if (date != null) {
+      _weekMonday = DateTime.utc(date.year, date.month, date.day)
+          .subtract(Duration(days: date.weekday - 1));
+    }
     if (widget.active) refresh();
   }
 
@@ -137,6 +144,11 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
             : _week == 0 && days.any((d) => d['today'] == true)
             ? days.indexWhere((d) => d['today'] == true)
             : 0;
+        if (_loadedMonday == null && widget.initialDate != null) {
+          final target = widget.initialDate!.toIso8601String().substring(0, 10);
+          final index = days.indexWhere((d) => d['date'] == target);
+          if (index >= 0) _day = index;
+        }
         _loadedMonday = _weekMonday;
         _loadedGroup = _group;
         _day = _day.clamp(0, days.isEmpty ? 0 : days.length - 1);

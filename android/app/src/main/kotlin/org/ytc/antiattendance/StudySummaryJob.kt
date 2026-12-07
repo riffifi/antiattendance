@@ -28,7 +28,11 @@ class StudySummaryJob : JobService() {
                 when (call.method) {
                     "revision" -> result.success(revision)
                     "reset" -> {
-                        if (revision == StudySummaryScheduler.prefs(this).getLong("revision", 0L)) StudySummaryScheduler.reset(this)
+                        if (revision == StudySummaryScheduler.prefs(this).getLong("revision", 0L)) {
+                            val remind = call.argument<Boolean>("expired") == true && AppAlertsScheduler.canRemindSignIn(this)
+                            StudySummaryScheduler.reset(this)
+                            if (remind) AppAlertsScheduler.authNeeded(this)
+                        }
                         result.success(null)
                     }
                     "configure" -> {

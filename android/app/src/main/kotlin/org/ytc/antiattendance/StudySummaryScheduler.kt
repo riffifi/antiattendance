@@ -51,6 +51,7 @@ internal object StudySummaryScheduler {
     }
 
     @Synchronized fun reset(context: Context) {
+        AppAlertsScheduler.reset(context)
         val store = prefs(context)
         val enabled = store.getBoolean("enabled", false)
         val revision = store.getLong("revision", 0L) + 1L

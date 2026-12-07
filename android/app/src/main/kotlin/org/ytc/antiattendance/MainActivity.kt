@@ -33,7 +33,9 @@ class MainActivity : FlutterActivity() {
     private var pendingUpdateOpen = false
     private var pendingUpdateTag: String? = null
     private var widgetChannel: MethodChannel? = null
-    private var summaryPermissionResult: MethodChannel.Result? = null
+    private val summaryPermissionResults = mutableListOf<MethodChannel.Result>()
+    private var alertsChannel: MethodChannel? = null
+    private var pendingAlertOpen: Map<String, String>? = null
     private var summaryChannel: MethodChannel? = null
     private var pendingSummaryOpen = false
     private var pendingInstallPath: String? = null
@@ -48,6 +50,7 @@ class MainActivity : FlutterActivity() {
     private var fieldCallback: CardEmulation.NfcEventCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        pendingAlertOpen = intent?.takeIf { it.action == AppAlertsScheduler.ACTION_OPEN }?.let { AppAlertsScheduler.openRequest(this, it) }
         pendingSummaryOpen = intent?.action == StudySummaryScheduler.ACTION_OPEN
         pendingUpdateOpen = intent?.action == UpdateNotifier.ACTION_OPEN
         pendingWidgetScan = intent?.action == ACTION_SCAN_ALL
@@ -111,11 +114,21 @@ class MainActivity : FlutterActivity() {
                     result.error("profile_busy", "Login browser profile is still in use", null)
                 }
             }
+        alertsChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "antiattendance/app_alerts").also { channel ->
+            channel.setMethodCallHandler(AppAlertsChannel(this, takeOpen = {
+                pendingAlertOpen?.also { pendingAlertOpen = null; intent?.action = Intent.ACTION_MAIN }
+            }))
+        }
         summaryChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "antiattendance/study_summary")
         summaryChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "revision" -> result.success(StudySummaryScheduler.prefs(this).getLong("revision", 0L))
-                "reset" -> { StudySummaryScheduler.reset(this); result.success(null) }
+                "reset" -> {
+                    val remind = call.argument<Boolean>("expired") == true && AppAlertsScheduler.canRemindSignIn(this)
+                    StudySummaryScheduler.reset(this)
+                    if (remind) AppAlertsScheduler.authNeeded(this)
+                    result.success(null)
+                }
                 "enable" -> {
                     StudySummaryScheduler.configure(this, call.argument<Boolean>("enabled") == true, null)
                     result.success(null)
@@ -135,8 +148,8 @@ class MainActivity : FlutterActivity() {
                 }
                 "requestPermission" -> {
                     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        summaryPermissionResult = result
-                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7403)
+                        summaryPermissionResults.add(result)
+                        if (summaryPermissionResults.size == 1) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7403)
                     } else result.success(androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled())
                 }
                 "last" -> result.success(StudySummaryScheduler.prefs(this).getString("last", null))
@@ -409,6 +422,17 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
+        if (newIntent.action == AppAlertsScheduler.ACTION_OPEN) {
+            val request = AppAlertsScheduler.openRequest(this, newIntent) ?: return
+            pendingAlertOpen = request
+            stopPassQueue()
+            alertsChannel?.invokeMethod("open", request, object : MethodChannel.Result {
+                override fun success(result: Any?) { if (pendingAlertOpen === request) pendingAlertOpen = null; newIntent.action = Intent.ACTION_MAIN }
+                override fun error(code: String, message: String?, details: Any?) = Unit
+                override fun notImplemented() = Unit
+            })
+            return
+        }
         if (newIntent.action == StudySummaryScheduler.ACTION_OPEN) {
             pendingSummaryOpen = true
             stopPassQueue()
@@ -448,8 +472,9 @@ class MainActivity : FlutterActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 7403) {
-            summaryPermissionResult?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
-            summaryPermissionResult = null
+            val pending = summaryPermissionResults.toList()
+            summaryPermissionResults.clear()
+            pending.forEach { it.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) }
         }
         if (requestCode == 7303) {
             val tag = pendingUpdateTag
@@ -602,8 +627,17 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onDestroy() {
+        val pending = summaryPermissionResults.toList()
+        summaryPermissionResults.clear()
+        pending.forEach { it.error("activity_closed", "Notification permission request was interrupted", null) }
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
+        AppAlertsScheduler.reschedule(this)
+        AppAlertsScheduler.scheduleJob(this)
         pendingInstallPath?.let { path ->
             if (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()) {
                 pendingInstallPath = null

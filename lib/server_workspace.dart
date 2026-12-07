@@ -1,3 +1,5 @@
+import 'frontend/dashboard_card.dart';
+
 import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/frontend/typography.dart';
 
@@ -448,108 +450,116 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
                 ],
                 if (_refreshing) const CampusProgress.compact(),
                 if (lesson.isNotEmpty)
-                  Card(
-                    margin: EdgeInsets.zero,
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: AaText(
-                                  '${lesson['start']}–${lesson['end']}',
-                                  role: AaType.monoValue,
-                                  color: context.appearance.accentText,
-                                ),
+                  DashboardCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: AaText(
+                                '${lesson['start']}–${lesson['end']}',
+                                role: AaType.monoValue,
+                                color: context.appearance.accentText,
                               ),
-                              if (choices.length > 1)
-                                CampusTextAction(
-                                  icon: Icons.swap_horiz_rounded,
-                                  label: tr(context, 'Занятие', 'Class'),
-                                  onPressed: _busy || _refreshing
-                                      ? null
-                                      : () async {
-                                          final chosen = await showChoicePage<int>(
+                            ),
+                            if (choices.length > 1)
+                              CampusTextAction(
+                                icon: Icons.swap_horiz_rounded,
+                                label: tr(context, 'Занятие', 'Class'),
+                                onPressed: _busy || _refreshing
+                                    ? null
+                                    : () async {
+                                        final chosen = await showChoicePage<int>(
+                                          context,
+                                          title: tr(
                                             context,
-                                            title: tr(
-                                              context,
-                                              'Занятие',
-                                              'Class',
-                                            ),
-                                            options: [
-                                              for (final choice in choices)
-                                                ChoiceOption(
-                                                  value:
-                                                      choice['lesson_start']
-                                                          as int,
-                                                  label:
-                                                      '${choice['start']} · ${choice['subject']}',
-                                                  selected:
-                                                      choice['lesson_start'] ==
-                                                      _lessonStart,
-                                                ),
-                                            ],
+                                            'Занятие',
+                                            'Class',
+                                          ),
+                                          options: [
+                                            for (final choice in choices)
+                                              ChoiceOption(
+                                                value:
+                                                    choice['lesson_start']
+                                                        as int,
+                                                label:
+                                                    '${choice['start']} · ${choice['subject']}',
+                                                selected:
+                                                    choice['lesson_start'] ==
+                                                    _lessonStart,
+                                              ),
+                                          ],
+                                        );
+                                        if (mounted &&
+                                            chosen != null &&
+                                            chosen != _lessonStart) {
+                                          await _refresh(
+                                            lessonStart: chosen,
+                                            changeLesson: true,
                                           );
-                                          if (mounted &&
-                                              chosen != null &&
-                                              chosen != _lessonStart) {
-                                            await _refresh(
-                                              lessonStart: chosen,
-                                              changeLesson: true,
-                                            );
-                                          }
-                                        },
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          AaText('${lesson['subject']}', role: AaType.heading),
-                          const SizedBox(height: 8),
-                          AaText(
-                            [lesson['location'], lesson['type']]
-                                .whereType<String>()
-                                .where((v) => v.trim().isNotEmpty)
-                                .join(' · '),
-                            color: context.appearance.secondary,
-                          ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              FilledButton.icon(
-                                onPressed: canMark ? _scan : null,
-                                icon: const Icon(Icons.qr_code_scanner_rounded),
-                                label: Text(tr(context, 'Сканировать', 'Scan')),
+                                        }
+                                      },
                               ),
-                              IconButton.filledTonal(
-                                tooltip: tr(context, 'Вставить', 'Paste'),
-                                onPressed: canMark ? _paste : null,
-                                icon: const Icon(Icons.content_paste_rounded),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        AaText('${lesson['subject']}', role: AaType.heading),
+                        const SizedBox(height: 8),
+                        AaText(
+                          [lesson['location'], lesson['type']]
+                              .whereType<String>()
+                              .where((v) => v.trim().isNotEmpty)
+                              .join(' · '),
+                          color: context.appearance.secondary,
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: canMark ? _scan : null,
+                              icon: const Icon(Icons.qr_code_scanner_rounded),
+                              label: Text(tr(context, 'Сканировать', 'Scan')),
+                            ),
+                            IconButton.filledTonal(
+                              tooltip: tr(context, 'Вставить', 'Paste'),
+                              onPressed: canMark ? _paste : null,
+                              icon: const Icon(Icons.content_paste_rounded),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   )
                 else if (me['connected'] == true)
-                  AaEmptyState(
-                    title: tr(
-                      context,
-                      'Сейчас нет доступных занятий',
-                      'No class available now',
-                    ),
-                    detail: tr(
-                      context,
-                      'Отметка доступна за 30 минут до и после занятия.',
-                      'Attendance opens 30 minutes before class and closes 30 minutes after it.',
+                  DashboardCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.event_available_rounded,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          tr(
+                            context,
+                            'Сейчас нет доступных занятий',
+                            'No class available now',
+                          ),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          tr(
+                            context,
+                            'Отметка доступна за 30 минут до и после занятия.',
+                            'Attendance opens 30 minutes before class and closes 30 minutes after it.',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 const SizedBox(height: 8),
@@ -587,39 +597,42 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
                                 : groups[i - 1]['id'] as int?,
                           ),
                   ),
-                AaSectionHeading(
-                  title:
-                      '${tr(context, 'Люди', 'People')} · ${visible.where((p) => _selected.contains(p['id'])).length}/${visible.length}',
-                  action: CampusButton.text(
-                    onPressed:
-                        _busy || !visible.any((p) => p['session'] == 'valid')
-                        ? null
-                        : () {
-                            final ids = visible
+                if (visible.isNotEmpty)
+                  AaSectionHeading(
+                    title:
+                        '${tr(context, 'Люди', 'People')} · ${visible.where((p) => _selected.contains(p['id'])).length}/${visible.length}',
+                    action: CampusButton.text(
+                      onPressed:
+                          _busy || !visible.any((p) => p['session'] == 'valid')
+                          ? null
+                          : () {
+                              final ids = visible
+                                  .where((p) => p['session'] == 'valid')
+                                  .map((p) => p['id'])
+                                  .whereType<String>()
+                                  .toSet();
+                              setState(() {
+                                if (ids.every(_selected.contains)) {
+                                  _selected.removeAll(ids);
+                                } else {
+                                  _selected.addAll(ids);
+                                }
+                              });
+                            },
+                      child: Text(
+                        visible
                                 .where((p) => p['session'] == 'valid')
-                                .map((p) => p['id'])
-                                .whereType<String>()
-                                .toSet();
-                            setState(() {
-                              if (ids.every(_selected.contains)) {
-                                _selected.removeAll(ids);
-                              } else {
-                                _selected.addAll(ids);
-                              }
-                            });
-                          },
-                    child: Text(
-                      visible
-                              .where((p) => p['session'] == 'valid')
-                              .every((p) => _selected.contains(p['id']))
-                          ? tr(context, 'Снять выбор', 'Clear selection')
-                          : tr(context, 'Выбрать всех', 'Select all'),
+                                .every((p) => _selected.contains(p['id']))
+                            ? tr(context, 'Снять выбор', 'Clear selection')
+                            : tr(context, 'Выбрать всех', 'Select all'),
+                      ),
                     ),
                   ),
-                ),
                 for (final person in visible)
                   AaRevealSlot(child: _person(person)),
-                if (visible.isEmpty && _state?['schedule_error'] == null)
+                if (lesson.isNotEmpty &&
+                    visible.isEmpty &&
+                    _state?['schedule_error'] == null)
                   AaText(
                     tr(
                       context,

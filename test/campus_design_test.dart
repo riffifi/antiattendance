@@ -102,14 +102,6 @@ class _Schedule extends ScheduleApi {
 void main() {
   if (Platform.environment.containsKey('CAMPUS_PREVIEW_DIR')) {
     setUpAll(() async {
-      for (final (family, asset) in [
-        ('Geist', 'Geist[wght].ttf'),
-        ('GeistMono', 'GeistMono[wght].ttf'),
-      ]) {
-        await (FontLoader(
-          '$family',
-        )..addFont(rootBundle.load('font/$asset'))).load();
-      }
       await (FontLoader(
         'Geist',
       )..addFont(rootBundle.load('font/Geist[wght].ttf'))).load();

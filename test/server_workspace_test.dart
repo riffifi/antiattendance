@@ -84,7 +84,7 @@ void main() {
         ('GeistMono', 'GeistMono[wght].ttf'),
       ]) {
         await (FontLoader(
-          '$family',
+          family,
         )..addFont(rootBundle.load('font/$file'))).load();
       }
     });

@@ -8,6 +8,7 @@ import 'package:nfc_pass_client/nfc_pass_client.dart'
     show nfcSessionCookieHeader;
 
 part 'academic_records.dart';
+part 'academic_group.dart';
 part 'course_visits.dart';
 part 'coursework.dart';
 part 'pulse_inbox.dart';

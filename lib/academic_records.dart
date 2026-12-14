@@ -128,7 +128,7 @@ extension AcademicRecords on PulseApi {
     };
   }
 
-  Future<List<StudentRecord>> students(String cookie) async {
+  Future<String> _currentHuman(String cookie) async {
     if (serverAccountId(cookie) != null) throw const FormatException();
     final profile = await _call(
       cookie,
@@ -137,6 +137,11 @@ extension AcademicRecords on PulseApi {
     );
     final human = profile.one(1).one(1).text(1);
     if (human.isEmpty) throw const FormatException();
+    return human;
+  }
+
+  Future<List<StudentRecord>> students(String cookie) async {
+    final human = await _currentHuman(cookie);
     final data = await _call(
       cookie,
       '/rtu_tc.student.api.StudentService/GetStudentsOfHuman',

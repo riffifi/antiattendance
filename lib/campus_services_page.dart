@@ -1,3 +1,4 @@
+import 'academic_group_page.dart';
 import 'semester_coursework.dart';
 import 'university_directory_page.dart';
 import 'pulse_login_qr_page.dart';
@@ -165,6 +166,17 @@ class _ServicesState extends State<CampusServicesPage> {
             AppGlyphs.qrCode,
             tr(context, 'Подтвердить вход по QR', 'Approve sign-in by QR'),
             () => push(const PulseLoginQrPage()),
+          ),
+          row(
+            AppGlyphs.profiles,
+            tr(context, 'Учебная группа', 'Academic group'),
+            () => push(
+              AcademicGroupPage(
+                server: widget.server?.client,
+                session: cookie,
+                onSession: _sessionChanged,
+              ),
+            ),
           ),
           row(
             AppGlyphs.language,

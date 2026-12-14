@@ -9,6 +9,7 @@ import 'l10n.dart';
 import 'frontend/dashboard_card.dart';
 
 part 'moodle_overview.dart';
+part 'moodle_content.dart';
 
 const _host = 'online-edu.mirea.ru';
 bool _trusted(Uri u) =>
@@ -255,6 +256,10 @@ class _ReadState extends State<_ReadReport> {
   Timer? timer;
   List<MoodleMark> marks = const [];
   double? percent;
+  bool get contents => widget.uri.path.startsWith('/course/');
+  bool get activity => widget.uri.path.startsWith('/mod/');
+  List<CourseSection> sections = const [];
+  List<String> blocks = const [];
   bool get overview => widget.uri == _overviewUri;
   List<MoodleTotal> totals = const [];
   int attempt = 0;
@@ -293,9 +298,22 @@ class _ReadState extends State<_ReadReport> {
     scrollBehind: done,
     appBar: CampusAppBar(
       title: Text(
-        overview ? widget.label : '${tr(context, "Оценки", "Grades")} · Moodle',
+        contents || activity
+            ? tr(context, 'Материалы курса', 'Course content')
+            : overview
+            ? widget.label
+            : '${tr(context, "Оценки", "Grades")} · Moodle',
       ),
       actions: [
+        if (courseContentUri(widget.uri) case final uri?)
+          IconButton(
+            tooltip: tr(context, 'Материалы курса', 'Course content'),
+            icon: const Icon(Icons.menu_book_rounded),
+            onPressed: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => _ReadReport(uri, widget.label)),
+            ),
+          ),
         if (done || failed)
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -305,7 +323,11 @@ class _ReadState extends State<_ReadReport> {
       ],
     ),
     body: done
-        ? overview
+        ? contents
+              ? CourseContents(title: widget.label, sections: sections)
+              : activity
+              ? _ActivityText(widget.label, blocks)
+              : overview
               ? MoodleOverview(courses: totals)
               : MoodleGradebook(
                   marks: marks,
@@ -377,6 +399,24 @@ class _ReadState extends State<_ReadReport> {
                       return;
                     }
                     try {
+                      if (contents || activity) {
+                        final raw = await c.evaluateJavascript(
+                          source: contents ? _sectionsScript : _activityScript,
+                        );
+                        if (!mounted || done || failed) return;
+                        if (contents) {
+                          sections = courseSections(raw);
+                        } else {
+                          if (raw is! List || raw.isEmpty) {
+                            fail();
+                            return;
+                          }
+                          blocks = List<String>.from(raw);
+                        }
+                        timer?.cancel();
+                        setState(() => done = true);
+                        return;
+                      }
                       if (overview) {
                         final raw = await c.evaluateJavascript(
                           source: _overviewScript,

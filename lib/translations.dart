@@ -163,6 +163,8 @@ const translations = <String, (String, String, String)>{
     'O Pulse não disponibilizou a lista da turma.',
     'Pulse 暂未提供班级名单。',
   ),
+  'Course content': ('Contenu du cours', 'Conteúdo da disciplina', '课程内容'),
+  'Open section': ('Ouvrir la section', 'Abrir secção', '打开章节'),
   'My courses': ('Mes cours', 'As minhas disciplinas', '我的课程'),
   'Rank': ('Classement', 'Posição', '排名'),
   'Search courses': ('Rechercher des cours', 'Pesquisar cursos', '搜索课程'),

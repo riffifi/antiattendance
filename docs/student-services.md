@@ -13,7 +13,7 @@ The Android app renders student data in Flutter. Moodle uses an in-app web sessi
 | Pulse | MFC application history and answers | Check availability on a permitted account. Form submission and attachment management are outstanding. |
 | Pulse | QR sign-in approval | Student queues, voting, extra class enrollment, competency graph and name pronunciation preferences are outstanding. Role-specific staff services require their respective accounts. |
 | [Online Education](https://online-edu.mirea.ru/) | Public catalog, personal course totals, rank if published, individual marks, feedback and Процент выполнения ТК | Compare rendered data to an authenticated gradebook. Grade overview includes only courses Moodle lists there. |
-| Online Education | Semester assignments via Pulse, submission status, file names and grading feedback | Course modules, materials, uploads, forum discussions, messages and permitted quiz attempts remain outstanding. |
+| Online Education | Semester assignments via Pulse, submission status, file names and grading feedback | Sections, page text, assignment instructions and quiz summaries need authenticated verification. Attachments, uploads, forum discussions, messages and permitted quiz attempts remain outstanding. |
 | [Личный кабинет](https://lk.mirea.ru/) | Student handbook from the public university resources directory | A signed-in menu and documented student operations are needed to verify private features. The handbook does not establish access to private LK services. |
 
 ## Release checks

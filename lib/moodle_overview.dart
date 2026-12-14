@@ -47,28 +47,15 @@ List<MoodleTotal> moodleTotals(Object? rows) {
   return result;
 }
 
-class MoodleOverviewLink extends StatelessWidget {
-  const MoodleOverviewLink({super.key});
+class MoodleHome extends StatelessWidget {
+  const MoodleHome({super.key, required this.catalogBuilder});
+  final WidgetBuilder catalogBuilder;
   @override
-  Widget build(BuildContext context) {
-    final title = tr(context, 'Мои курсы', 'My courses');
-    return DashboardCard(
-      padding: EdgeInsets.zero,
-      child: ListTile(
-        leading: Icon(
-          Icons.school_outlined,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        title: Text(title),
-        subtitle: Text('${tr(context, "Оценки", "Grades")} · Moodle'),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => Navigator.push<void>(
-          context,
-          MaterialPageRoute(builder: (_) => _ReadReport(_overviewUri, title)),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _ReadReport(
+    _overviewUri,
+    tr(context, 'Мои курсы', 'My courses'),
+    catalogBuilder: catalogBuilder,
+  );
 }
 
 class MoodleOverview extends StatefulWidget {
@@ -89,7 +76,6 @@ class _OverviewState extends State<MoodleOverview> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final matches = widget.courses
         .where((c) => c.title.toLowerCase().contains(query))
         .toList();
@@ -131,50 +117,7 @@ class _OverviewState extends State<MoodleOverview> {
               ),
             ),
           for (final course in matches)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: DashboardCard(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  title: Text(course.title, style: theme.textTheme.titleMedium),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Wrap(
-                      spacing: 16,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          course.grade.isEmpty ? '—' : course.grade,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                        if (course.rank.isNotEmpty && course.rank != '-')
-                          Text(
-                            '${tr(context, "Место", "Rank")} · ${course.rank}',
-                          ),
-                      ],
-                    ),
-                  ),
-                  trailing: course.report == null
-                      ? null
-                      : const Icon(Icons.chevron_right_rounded),
-                  onTap: course.report == null
-                      ? null
-                      : () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                _ReadReport(course.report!, course.title),
-                          ),
-                        ),
-                ),
-              ),
-            ),
+            _CourseTile(course, widget.courses.indexOf(course)),
         ],
       ),
     );

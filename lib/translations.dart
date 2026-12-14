@@ -163,6 +163,23 @@ const translations = <String, (String, String, String)>{
     'O Pulse não disponibilizou a lista da turma.',
     'Pulse 暂未提供班级名单。',
   ),
+  'Materials': ('Supports', 'Materiais', '资料'),
+  'Assignments': ('Devoirs', 'Trabalhos', '作业'),
+  'Quizzes': ('Tests', 'Testes', '测验'),
+  'Files': ('Fichiers', 'Ficheiros', '文件'),
+  'Sign in to Moodle to see your materials, assignments and grades.': (
+    'Connectez-vous à Moodle pour consulter vos ressources, devoirs et notes.',
+    'Entre no Moodle para consultar materiais, trabalhos e notas.',
+    '登录 Moodle 查看课程资料、作业和成绩。',
+  ),
+  'Forum': ('Forum', 'Fórum', '论坛'),
+  'Latest post': ('Dernier message', 'Última mensagem', '最新帖子'),
+  'Replies': ('Réponses', 'Respostas', '回复'),
+  'Search this page': (
+    'Rechercher sur cette page',
+    'Pesquisar nesta página',
+    '在本页搜索',
+  ),
   'Previous page': ('Page précédente', 'Página anterior', '上一页'),
   'Next page': ('Page suivante', 'Página seguinte', '下一页'),
   'Could not open file. Preview supports PDFs and images up to 24 MB.': (

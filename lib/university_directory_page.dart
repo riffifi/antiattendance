@@ -7,8 +7,13 @@ import 'moodle_report.dart';
 import 'university_directory.dart';
 
 class UniversityDirectoryPage extends StatefulWidget {
-  const UniversityDirectoryPage({super.key, this.handbook = false, this.item});
-  final bool handbook;
+  const UniversityDirectoryPage({
+    super.key,
+    this.handbook = false,
+    this.item,
+    this.catalog = false,
+  });
+  final bool handbook, catalog;
   final DirectoryItem? item;
   @override
   State<UniversityDirectoryPage> createState() =>
@@ -34,7 +39,7 @@ class _UniversityDirectoryPageState extends State<UniversityDirectoryPage> {
   void initState() {
     super.initState();
     active = root;
-    load();
+    if (!personal) load();
   }
 
   @override
@@ -76,6 +81,8 @@ class _UniversityDirectoryPageState extends State<UniversityDirectoryPage> {
     }
   }
 
+  bool get personal =>
+      !widget.catalog && !widget.handbook && widget.item == null;
   void search(String text) {
     FocusScope.of(context).unfocus();
     final query = text.trim();
@@ -87,12 +94,17 @@ class _UniversityDirectoryPageState extends State<UniversityDirectoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (personal) {
+      return MoodleHome(
+        catalogBuilder: (_) => const UniversityDirectoryPage(catalog: true),
+      );
+    }
     final theme = Theme.of(context);
     final title =
         widget.item?.title ??
         (widget.handbook
             ? tr(context, 'Справочник студента', 'Student handbook')
-            : tr(context, 'Дистанционное обучение', 'Online education'));
+            : tr(context, 'Каталог', 'Catalog'));
     final detail =
         active.kind == DirectoryKind.article ||
         active.kind == DirectoryKind.course;
@@ -119,10 +131,6 @@ class _UniversityDirectoryPageState extends State<UniversityDirectoryPage> {
           padding: inset + const EdgeInsets.fromLTRB(16, 6, 16, 40),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
-            if (active.kind == DirectoryKind.catalog) ...[
-              const MoodleOverviewLink(),
-              const SizedBox(height: 16),
-            ],
             if (active.kind == DirectoryKind.catalog ||
                 active.kind == DirectoryKind.search) ...[
               CampusTextField(

@@ -1,6 +1,6 @@
 import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../accounts.dart';
 import '../app_theme.dart';

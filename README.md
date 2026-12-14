@@ -145,7 +145,7 @@ Enrollment is never retried automatically after a lost response.
 See [the design and migration audit](docs/design-server-audit.md) for validation.
 
 First-use setup offers language, light/dark/AMOLED appearance and interface sound
-preferences. It can be replayed from **Settings → How to use**. Brockmann's UI
+preferences. It can be replayed from **Settings → How to use**. Interface
 sounds are enabled by default, can be disabled in Settings, and stay silent in
 Android's silent/vibrate modes.
 

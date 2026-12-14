@@ -6,7 +6,7 @@ import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_profile_page.dart';
 import 'package:antiattendance/server_sessions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

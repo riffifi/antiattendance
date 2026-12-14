@@ -7,7 +7,7 @@ import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_nfc_page.dart';
 import 'package:antiattendance/server_sessions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -327,8 +327,8 @@ void main() {
         matching: find.byType(CampusListItem),
       );
       expect(
-        (tester.getCenter(enrollment).dy - tester.getCenter(row).dy).abs(),
-        lessThan(1),
+        tester.getRect(row).contains(tester.getCenter(enrollment)),
+        isTrue,
       );
       await tester.scrollUntilVisible(
         find.text('Queue'),

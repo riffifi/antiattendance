@@ -4,12 +4,17 @@ import 'package:antiattendance/frontend/typography.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'campus_design.dart';
 import 'expressive.dart';
 import 'frontend/command_bar.dart';
-import 'external_links.dart';
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/button.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
+import 'frontend/flclashx/shape.dart';
+import 'walking_page.dart';
 import 'l10n.dart';
 import 'schedule_api.dart';
 import 'maps/campus_location.dart';
@@ -412,32 +417,11 @@ class _CampusMapsPageState extends State<CampusMapsPage>
     });
   }
 
-  Future<void> _openSource() async {
-    final url = Uri.tryParse(
-      _selected?.sourceUrl ?? 'https://pulse.mirea.ru/services/maps',
-    );
-    if (url == null || url.scheme != 'https' || url.host != 'pulse.mirea.ru') {
-      return;
-    }
-    if (!await openWebPage(url) && mounted) {
-      _message(
-        tr(context, 'Не удалось открыть ссылку.', 'Could not open the link.'),
-      );
-    }
-  }
-
-  Future<void> _campusDirections() async {
-    final campus = _map;
-    final url = Uri.https('yandex.ru', '/maps/', {
-      'rtext': '~${campus.latitude},${campus.longitude}',
-      'rtt': 'pd',
-    });
-    if (!await openWebPage(url) && mounted) {
-      _message(
-        tr(context, 'Не удалось открыть ссылку.', 'Could not open the link.'),
-      );
-    }
-  }
+  Future<void> _campusDirections() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => WalkingPage(campus: _map, location: _locator),
+    ),
+  );
 
   Future<void> _showInstructions() => showExpressiveSheet<void>(
     context: context,
@@ -580,11 +564,6 @@ class _CampusMapsPageState extends State<CampusMapsPage>
         title: Text(tr(context, 'Карты кампусов', 'Campus maps')),
         compact: true,
         actions: [
-          IconButton.filledTonal(
-            icon: const Icon(Icons.my_location_rounded),
-            tooltip: tr(context, 'Моё местоположение', 'My location'),
-            onPressed: _locating ? null : _locate,
-          ),
           CampusCommandMenu(
             commands: [
               CampusCommand(
@@ -606,11 +585,16 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                 ),
                 onPressed: _campusDirections,
               ),
-              CampusCommand(
-                icon: Icons.layers_rounded,
-                label: tr(context, 'Действия', 'Actions'),
-                onPressed: _mapActions,
-              ),
+              if (widget.lessons.isNotEmpty)
+                CampusCommand(
+                  icon: Icons.event_rounded,
+                  label: tr(
+                    context,
+                    'Аудитории из расписания',
+                    'Rooms from schedule',
+                  ),
+                  onPressed: _lessonPlaces,
+                ),
             ],
           ),
         ],
@@ -627,7 +611,7 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                   child: Column(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                         child: CampusTextField(
                           controller: _search,
                           label: tr(
@@ -635,84 +619,58 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                             'Аудитория или место',
                             'Room or place',
                           ),
-                          trailing: CampusTextAction(
-                            icon: Icons.close_rounded,
-                            onPressed: () => setState(() {
-                              _search.clear();
-                              _kind = null;
-                              _favoritesOnly = false;
-                              _resultsVisible = false;
-                            }),
-                            tooltip: tr(context, 'Очистить', 'Clear'),
-                            label: tr(context, 'Очистить', 'Clear'),
-                          ),
+                          leading: const GlyphIcon(AppGlyphs.search, size: 20),
+                          trailing: searching || _kind != null
+                              ? CampusTextAction(
+                                  icon: Icons.close_rounded,
+                                  onPressed: () => setState(() {
+                                    _search.clear();
+                                    _kind = null;
+                                    _favoritesOnly = false;
+                                    _resultsVisible = false;
+                                  }),
+                                  tooltip: tr(context, 'Очистить', 'Clear'),
+                                  label: tr(context, 'Очистить', 'Clear'),
+                                )
+                              : null,
                           onChanged: (_) => setState(() {}),
                         ),
                       ),
                       if (!searching) ...[
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Row(
                             children: [
                               Expanded(
-                                child: CampusButton.text(
-                                  onPressed: () async {
-                                    final value = await showChoicePage<int>(
-                                      context,
-                                      title: tr(context, 'кампус', 'campus'),
-                                      options: [
-                                        for (
-                                          var c = 0;
-                                          c < _campuses.length;
-                                          c++
-                                        )
-                                          ChoiceOption(
-                                            value: c,
-                                            label: _campuses[c].title,
-                                            selected: c == _campus,
-                                          ),
-                                      ],
-                                    );
-                                    if (!mounted || value == null) return;
-                                    setState(() {
-                                      _campus = value;
-                                      _floorId = _map.floors.first.id;
-                                      _selected = null;
-                                      _start = null;
-                                      _invalidateRoute();
-                                    });
-                                  },
-                                  child: AaText(
-                                    _map.shortTitle,
-                                    role: AaType.heading,
-                                  ),
+                                child: AaPicker(
+                                  label: tr(context, 'кампус', 'campus'),
+                                  options: [
+                                    for (final campus in _campuses)
+                                      campus.shortTitle,
+                                  ],
+                                  selected: _campus,
+                                  onChanged: (value) => setState(() {
+                                    _campus = value;
+                                    _floorId = _map.floors.first.id;
+                                    _selected = null;
+                                    _start = null;
+                                    _invalidateRoute();
+                                  }),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: CampusButton.text(
-                                  onPressed: () async {
-                                    final value = await showChoicePage<String>(
-                                      context,
-                                      title: tr(context, 'этаж', 'floor'),
-                                      options: [
-                                        for (final floor in _map.floors)
-                                          ChoiceOption(
-                                            value: floor.id,
-                                            label: campusFloorLabel(
-                                              context,
-                                              floor,
-                                            ),
-                                            selected: floor.id == _floor.id,
-                                          ),
-                                      ],
-                                    );
-                                    if (!mounted || value == null) return;
-                                    setState(() => _floorId = value);
-                                  },
-                                  child: AaText(
-                                    campusFloorLabel(context, _floor),
-                                    role: AaType.heading,
+                                child: AaPicker(
+                                  label: tr(context, 'этаж', 'floor'),
+                                  options: [
+                                    for (final floor in _map.floors)
+                                      campusFloorLabel(context, floor),
+                                  ],
+                                  selected: _map.floors.indexWhere(
+                                    (floor) => floor.id == _floor.id,
+                                  ),
+                                  onChanged: (index) => setState(
+                                    () => _floorId = _map.floors[index].id,
                                   ),
                                 ),
                               ),
@@ -722,7 +680,7 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                         const SizedBox(height: 6),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Row(
                             children: [
                               _tag(
@@ -749,7 +707,7 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                       ],
                       if (_gpsError != null)
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Row(
                             children: [
                               Expanded(
@@ -805,57 +763,80 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                 ),
               ),
               Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: CampusMapCanvas(
-                        floor: _floor,
-                        places: _map.places
-                            .where((p) => p.floorId == _floor.id)
-                            .toList(),
-                        selected: _selected,
-                        start: _start,
-                        route: _route,
-                        position: position,
-                        locationFocus: _positionFocus,
-                        accuracyMeters: accuracy,
-                        kind: _kind,
-                        favorites: _favorites,
-                        onPlace: (place) => _select(place, _campus),
-                      ),
-                    ),
-                    if (searching)
-                      Positioned.fill(
-                        child: Material(
-                          color: Theme.of(context).colorScheme.surface,
-                          child: results.isEmpty
-                              ? Center(
-                                  child: Text(
-                                    tr(
-                                      context,
-                                      'Места не найдены.',
-                                      'No places found.',
-                                    ),
-                                  ),
-                                )
-                              : ListView.builder(
-                                  itemCount: results.length,
-                                  itemBuilder: (context, index) {
-                                    final result = results[index],
-                                        place = result.place,
-                                        campus = _campuses[result.campus];
-                                    return CampusListItem(
-                                      headline: place.label,
-                                      supportingText:
-                                          '${campus.shortTitle} · ${campusFloorLabel(context, campus.floor(place.floorId))} · ${placeKindLabel(context, place.kind)}',
-                                      onTap: () =>
-                                          _select(place, result.campus),
-                                    );
-                                  },
-                                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: ClipRSuperellipse(
+                    borderRadius: AppRadius.xl,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: CampusMapCanvas(
+                            floor: _floor,
+                            places: _map.places
+                                .where((p) => p.floorId == _floor.id)
+                                .toList(),
+                            selected: _selected,
+                            start: _start,
+                            route: _route,
+                            position: position,
+                            locationFocus: _positionFocus,
+                            accuracyMeters: accuracy,
+                            kind: _kind,
+                            favorites: _favorites,
+                            onPlace: (place) => _select(place, _campus),
+                          ),
                         ),
-                      ),
-                  ],
+                        if (!searching)
+                          PositionedDirectional(
+                            top: 10,
+                            end: 10,
+                            child: TonalButtonTheme(
+                              size: TonalButtonSize.docked,
+                              child: IconButton(
+                                icon: const GlyphIcon(AppGlyphs.locate),
+                                tooltip: tr(
+                                  context,
+                                  'Моё местоположение',
+                                  'My location',
+                                ),
+                                onPressed: _locating ? null : _locate,
+                              ),
+                            ),
+                          ),
+                        if (searching)
+                          Positioned.fill(
+                            child: Material(
+                              color: Theme.of(context).colorScheme.surface,
+                              child: results.isEmpty
+                                  ? Center(
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'Места не найдены.',
+                                          'No places found.',
+                                        ),
+                                      ),
+                                    )
+                                  : ListView.builder(
+                                      itemCount: results.length,
+                                      itemBuilder: (context, index) {
+                                        final result = results[index],
+                                            place = result.place,
+                                            campus = _campuses[result.campus];
+                                        return CampusListItem(
+                                          headline: place.label,
+                                          supportingText:
+                                              '${campus.shortTitle} · ${campusFloorLabel(context, campus.floor(place.floorId))} · ${placeKindLabel(context, place.kind)}',
+                                          onTap: () =>
+                                              _select(place, result.campus),
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               if (!searching && (_selected != null || _start != null))
@@ -863,9 +844,19 @@ class _CampusMapsPageState extends State<CampusMapsPage>
                   constraints: BoxConstraints(
                     maxHeight: bounds.maxHeight * .38,
                   ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
-                    child: _details(),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: DashboardCard(
+                      radius: AppRadius.xl,
+                      padding: EdgeInsets.zero,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: _details(),
+                      ),
+                    ),
                   ),
                 ),
               Padding(
@@ -883,55 +874,24 @@ class _CampusMapsPageState extends State<CampusMapsPage>
     );
   }
 
-  Future<void> _mapActions() async {
-    final action = await showChoicePage<String>(
-      context,
-      title: tr(context, 'действия', 'actions'),
-      options: [
-        if (widget.lessons.isNotEmpty)
-          ChoiceOption(
-            value: 'lessons',
-            label: tr(
-              context,
-              'Аудитории из расписания',
-              'Rooms from schedule',
-            ),
-          ),
-        ChoiceOption(
-          value: 'pulse',
-          label: tr(context, 'Открыть в Пульсе', 'Open in Pulse'),
-        ),
-      ],
+  Widget _tag(String? kind, String label) {
+    final selected = _kind == kind && !_favoritesOnly;
+    void select() => setState(() {
+      _kind = kind;
+      _favoritesOnly = false;
+      _resultsVisible = false;
+    });
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: Semantics(
+        selected: selected,
+        child: selected
+            ? CampusButton.filled(onPressed: select, child: Text(label))
+            : TonalButton(label: label, onPressed: select),
+      ),
     );
-    if (!mounted) return;
-    if (action == 'lessons') _lessonPlaces();
-    if (action == 'pulse') _openSource();
   }
 
-  Widget _tag(String? kind, String label) => Padding(
-    padding: const EdgeInsets.only(right: 24),
-    child: AaPressable(
-      label: label,
-      selected: _kind == kind && !_favoritesOnly,
-      onPressed: () => setState(() {
-        _kind = kind;
-        _favoritesOnly = false;
-        _resultsVisible = false;
-      }),
-      builder: (context, pressed) => ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: AaText(
-            label,
-            color: _kind == kind && !_favoritesOnly
-                ? context.appearance.foreground
-                : context.appearance.secondary,
-          ),
-        ),
-      ),
-    ),
-  );
   Widget _details() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [

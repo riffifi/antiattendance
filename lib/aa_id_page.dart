@@ -2,10 +2,14 @@ import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'aa_id.dart';
 import 'campus_design.dart';
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/button.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/shape.dart';
 import 'l10n.dart';
 import 'server_login_page.dart';
 import 'app_settings.dart';
@@ -163,25 +167,32 @@ class _AaIdSignInPageState extends State<AaIdSignInPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
           children: [
-            AaText(
-              'ANTIATTENDANCE',
-              role: AaType.label,
-              color: context.appearance.secondary,
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: CampusBrand(width: 76, height: 40),
             ),
-            const SizedBox(height: 48),
-            CampusHeader(
-              title: 'AA ID',
-              subtitle: tr(
-                context,
-                'Один аккаунт на человека',
-                'One account per person',
-              ),
-            ),
-            AaText(
-              tr(
-                context,
-                'Войдите с помощью QR-кода МИРЭА. Сессия университета хранится на сервере, на телефоне — только токены AA ID.',
-                'Sign in with a MIREA QR code. Your university session stays on the server; this phone keeps only AA ID tokens.',
+            const SizedBox(height: 24),
+            DashboardCard(
+              radius: AppRadius.xl,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CampusHeader(
+                    title: 'AA ID',
+                    subtitle: tr(
+                      context,
+                      'Один аккаунт на человека',
+                      'One account per person',
+                    ),
+                  ),
+                  AaText(
+                    tr(
+                      context,
+                      'Войдите с помощью QR-кода МИРЭА. Сессия университета хранится на сервере, на телефоне — только токены AA ID.',
+                      'Sign in with a MIREA QR code. Your university session stays on the server; this phone keeps only AA ID tokens.',
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -215,11 +226,16 @@ class _AaIdSignInPageState extends State<AaIdSignInPage> {
               ),
             ),
             if (!_customServer)
-              CampusButton.text(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _customServer = true),
-                child: Text(tr(context, 'Другой сервер', 'Other server')),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TonalButton(
+                  size: TonalButtonSize.docked,
+                  glyph: AppGlyphs.settings,
+                  label: tr(context, 'Другой сервер', 'Other server'),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _customServer = true),
+                ),
               ),
           ],
         ),
@@ -301,66 +317,71 @@ class _AaIdAccountPageState extends State<AaIdAccountPage> {
     final session = AaId.session;
     final localizations = MaterialLocalizations.of(context);
     return CampusScaffold(
+      scrollBehind: true,
       appBar: CampusAppBar(title: Text(tr(context, 'Устройства', 'Devices'))),
       body: CampusPageBody(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
-          children: [
-            AaText(
-              tr(
-                context,
-                'Привязан к аккаунту МИРЭА',
-                'Bound to a MIREA account',
-              ),
-              role: AaType.body,
-              weight: 400,
-              color: context.appearance.secondary,
-            ),
-            if (session?.groupName != null) ...[
-              const SizedBox(height: 8),
-              AaText(session!.groupName!),
-            ],
-            const SizedBox(height: 8),
-            AaText(
-              AaId.url,
-              role: AaType.caption,
-              color: context.appearance.secondary,
-            ),
-            const SizedBox(height: 20),
-            CampusSectionTitle(tr(context, 'Устройства', 'Devices')),
-            if (_devices == null && _error == null)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CampusProgress.compact()),
-              ),
-            for (final device in _devices ?? const <AaIdDevice>[])
-              CampusListItem(
-                headline: device.current
-                    ? '${device.device} · ${tr(context, 'этот телефон', 'this phone')}'
-                    : device.device,
-                supportingText:
-                    '${localizations.formatShortDate(device.lastUsed)} ${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(device.lastUsed))}',
-                trailing: device.current
-                    ? null
-                    : CampusButton.text(
-                        onPressed: _busy ? null : () => _revoke(device),
-                        child: Text(tr(context, 'Выйти', 'Sign out')),
-                      ),
-              ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+        child: TopBarScroll(
+          builder: (inset) => ListView(
+            padding: inset + const EdgeInsets.fromLTRB(24, 32, 24, 32),
+            children: [
+              AaText(
+                tr(
+                  context,
+                  'Привязан к аккаунту МИРЭА',
+                  'Bound to a MIREA account',
                 ),
+                role: AaType.body,
+                weight: 400,
+                color: context.appearance.secondary,
               ),
-            const SizedBox(height: 20),
-            CampusButton.text(
-              onPressed: _busy ? null : _signOut,
-              child: Text(tr(context, 'Выйти из AA ID', 'Sign out of AA ID')),
-            ),
-          ],
+              if (session?.groupName != null) ...[
+                const SizedBox(height: 8),
+                AaText(session!.groupName!),
+              ],
+              const SizedBox(height: 8),
+              AaText(
+                AaId.url,
+                role: AaType.caption,
+                color: context.appearance.secondary,
+              ),
+              const SizedBox(height: 20),
+              CampusSectionTitle(tr(context, 'Устройства', 'Devices')),
+              if (_devices == null && _error == null)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CampusProgress.compact()),
+                ),
+              for (final device in _devices ?? const <AaIdDevice>[])
+                CampusListItem(
+                  headline: device.current
+                      ? '${device.device} · ${tr(context, 'этот телефон', 'this phone')}'
+                      : device.device,
+                  supportingText:
+                      '${localizations.formatShortDate(device.lastUsed)} ${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(device.lastUsed))}',
+                  trailing: device.current
+                      ? null
+                      : CampusButton.text(
+                          onPressed: _busy ? null : () => _revoke(device),
+                          child: Text(tr(context, 'Выйти', 'Sign out')),
+                        ),
+                ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 20),
+              CampusButton.text(
+                onPressed: _busy ? null : _signOut,
+                child: Text(tr(context, 'Выйти из AA ID', 'Sign out of AA ID')),
+              ),
+            ],
+          ),
         ),
       ),
     );

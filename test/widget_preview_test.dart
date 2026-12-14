@@ -1,7 +1,7 @@
 import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/widget_preview.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -31,9 +31,16 @@ void main() {
         );
         await tester.tap(find.text('Preview'));
         await tester.pumpAndSettle();
-        expect(find.byType(WidgetPreview), findsNWidgets(2));
+        expect(
+          tester.widget<WidgetPreview>(find.byType(WidgetPreview)).compact,
+          isFalse,
+        );
         await tester.tap(find.text('Compact · 1×1'));
         await tester.pumpAndSettle();
+        expect(
+          tester.widget<WidgetPreview>(find.byType(WidgetPreview)).compact,
+          isTrue,
+        );
         await tester.tap(find.text('Add widget'));
         await tester.pumpAndSettle();
         expect(chosen, true);

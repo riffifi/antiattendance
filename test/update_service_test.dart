@@ -5,19 +5,17 @@ import 'dart:io';
 
 import 'package:antiattendance/apk_update.dart';
 import 'package:antiattendance/about_page.dart';
-import 'package:antiattendance/external_links.dart';
 import 'package:antiattendance/update_service.dart';
 import 'package:antiattendance/settings_page.dart';
 import 'package:antiattendance/updates_page.dart';
 import 'package:flutter/services.dart';
 import 'package:antiattendance/app_settings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:crypto/crypto.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class FakeReleases extends GitHubUpdateService {
   FakeReleases(this.release);
@@ -148,43 +146,24 @@ void main() {
     },
   );
 
-  test('web links fall back to another launch mode', () async {
-    final modes = <LaunchMode>[];
-    expect(
-      await openWebPage(
-        Uri.parse('https://github.com/riffifi/antiattendance'),
-        opener: (_, mode) async {
-          modes.add(mode);
-          return mode == LaunchMode.inAppBrowserView;
-        },
-      ),
-      isTrue,
-    );
-    expect(modes, [
-      LaunchMode.externalApplication,
-      LaunchMode.inAppBrowserView,
-    ]);
-  });
-
-  testWidgets('About link reports a failure and copies the URL', (
+  testWidgets('About copies the repository address without opening a browser', (
     tester,
   ) async {
-    var calls = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AboutPage(
-          openGitHub: (_) async {
-            calls++;
-            return false;
-          },
-        ),
-      ),
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = call.arguments['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
+    await tester.pumpWidget(const MaterialApp(home: AboutPage(version: '1')));
     await tester.tap(find.byTooltip('GitHub'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(calls, 1);
-    expect(find.text('Could not open GitHub. Link copied.'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(copied, 'https://github.com/riffifi/antiattendance');
   });
 
   testWidgets('installation permission retry reuses the downloaded APK', (

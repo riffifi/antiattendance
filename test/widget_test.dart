@@ -1,6 +1,5 @@
 import 'frontend_test_helpers.dart';
 
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/accounts.dart';
 import 'package:antiattendance/app_settings.dart';
@@ -11,7 +10,7 @@ import 'package:antiattendance/pulse_api.dart';
 import 'package:antiattendance/session_check.dart';
 import 'package:antiattendance/schedule_api.dart';
 import 'package:antiattendance/settings_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const delegates = GlobalMaterialLocalizations.delegates;
@@ -196,13 +195,13 @@ void main() {
       ),
     );
     await tester.scrollUntilVisible(
-      find.text('theme'),
+      find.text('Theme'),
       200,
       scrollable: bodyScroll(),
     );
-    await tester.ensureVisible(find.text('theme'));
+    await tester.ensureVisible(find.text('Theme'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('theme'));
+    await tester.tap(find.text('Theme'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
@@ -430,25 +429,25 @@ void main() {
     expect(chosen, 'ru');
     expect(settings.language, 'ru');
     await tester.scrollUntilVisible(
-      find.text('nfc diagnostics'),
+      find.text('NFC diagnostics'),
       300,
       scrollable: bodyScroll(),
     );
-    await tester.ensureVisible(find.text('nfc diagnostics'));
+    await tester.ensureVisible(find.text('NFC diagnostics'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('nfc diagnostics'));
+    await tester.tap(find.text('NFC diagnostics'));
     await tester.pumpAndSettle();
     expect(find.text('Available on Android only.'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('about antiattendance'),
+      find.text('About AntiAttendance'),
       300,
       scrollable: bodyScroll(),
     );
-    await tester.ensureVisible(find.text('about antiattendance'));
+    await tester.ensureVisible(find.text('About AntiAttendance'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('about antiattendance'));
+    await tester.tap(find.text('About AntiAttendance'));
     await tester.pumpAndSettle();
     expect(find.text('AntiAttendance'), findsOneWidget);
     expect(find.textContaining('Pulse and your schedule'), findsOneWidget);

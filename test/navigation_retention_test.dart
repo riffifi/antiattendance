@@ -8,7 +8,7 @@ import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/main.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'widget_test.dart' show MemoryAccountStore, MemoryLogStore;
 

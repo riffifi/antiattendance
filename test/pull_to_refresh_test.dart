@@ -1,8 +1,10 @@
+import 'package:antiattendance/frontend/flclashx/loading.dart';
+
 import 'dart:async';
 
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -63,7 +65,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         expect(calls, 1);
         expect(find.text('Refreshing…'), findsOneWidget);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(CommonCircleLoading), findsOneWidget);
         expect(find.byType(RefreshProgressIndicator), findsNothing);
         await tester.drag(find.byType(ListView), const Offset(0, 420));
         await tester.pump();
@@ -73,12 +75,14 @@ void main() {
         pending.complete();
         await tester.pumpAndSettle();
         expect(find.text('Refreshing…'), findsNothing);
-        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.byType(CommonCircleLoading), findsNothing);
       },
     );
   }
 
-  testWidgets('short pulls cancel without refreshing', (tester) async {
+  testWidgets('taps and short pulls keep the refresh pill hidden', (
+    tester,
+  ) async {
     var calls = 0;
     await ready(
       tester,
@@ -86,10 +90,18 @@ void main() {
         calls++;
       }),
     );
-    await tester.drag(find.byType(ListView), const Offset(0, 35));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Content')),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byType(CommonCircleLoading), findsNothing);
+    await gesture.moveBy(const Offset(0, 35));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byType(CommonCircleLoading), findsNothing);
+    await gesture.up();
     await tester.pumpAndSettle();
     expect(calls, 0);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(CommonCircleLoading), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

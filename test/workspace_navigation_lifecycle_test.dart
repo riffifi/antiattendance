@@ -7,7 +7,7 @@ import 'package:antiattendance/server_workspace.dart';
 import 'package:antiattendance/server_sessions.dart';
 import 'package:antiattendance/schedule_storage_page.dart';
 import 'package:antiattendance/theme_crossfade.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -19,7 +19,9 @@ void main() {
   testWidgets(
     'offline storage remains visible when pushed from the production pivot shell',
     (tester) async {
-      FlutterSecureStorage.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({
+        'navigation_order_v1': '3,8,0,2',
+      });
       AaId.reset();
       await AaId.acceptLogin(
         'https://aa.example/id',
@@ -64,6 +66,17 @@ void main() {
           .widget<ScreenNavigation>(find.byType(ScreenNavigation))
           .onSelected(3);
       await settleNetwork(tester);
+      await tester.tap(find.text('Schedule'));
+      await settleNetwork(tester);
+      final nav = tester.widget<ScreenNavigation>(
+        find.byType(ScreenNavigation),
+      );
+      expect(nav.selectedIndex, 1);
+      expect(nav.order, [3, 8, 0, 2]);
+      await tester.tap(find.byType(BackButton));
+      await settleNetwork(tester);
+      await tester.tap(find.byTooltip("Settings"));
+      await settleNetwork(tester);
       final scroll = find
           .descendant(
             of: find.byType(ListView),
@@ -71,18 +84,20 @@ void main() {
           )
           .last;
       await tester.scrollUntilVisible(
-        find.text('offline schedules'),
+        find.text('Offline schedules'),
         180,
         scrollable: scroll,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('offline schedules'));
+      await tester.tap(find.text('Offline schedules'));
       await settleNetwork(tester);
       expect(find.byType(ScheduleStoragePage), findsOneWidget);
       expect(find.text('Clear saved schedules').hitTestable(), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       expect(find.text('Clear saved schedules').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tester.pageBack();
+      await settleNetwork(tester);
       await tester.pageBack();
       await settleNetwork(tester);
       expect(

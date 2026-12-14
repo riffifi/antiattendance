@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 4.0.0+65
+version: 4.6.0+74
 
 environment:
   sdk: ^3.13.3
@@ -28,7 +28,9 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  dynamic_color: ^2.1.0
+  material_ui: 1.5.0
+  material_color_utilities: ^0.13.0
+  path_parsing: ^1.1.0
   flutter:
     sdk: flutter
 
@@ -39,11 +41,10 @@ dependencies:
   flutter_inappwebview: 6.1.5
   mobile_scanner: ^7.2.0
   http: ^1.6.0
+  html: ^0.15.6
   qr_flutter: ^4.1.0
   cryptography: ^2.9.0
   bonsoir: ^7.1.5
-  flutter_localizations:
-    sdk: flutter
   flutter_svg: ^2.3.0
   rrule: ^0.2.18
   package_info_plus: ^10.2.1
@@ -88,6 +89,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  shaders:
+    - assets/shaders/flclashx/liquid_glass.frag
+    - assets/shaders/flclashx/liquid_glass_flat.frag
   assets:
     - icon/brand.svg
     - icon/legacy_brand.svg

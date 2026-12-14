@@ -7,6 +7,12 @@ import 'package:http/http.dart' as http;
 import 'package:nfc_pass_client/nfc_pass_client.dart'
     show nfcSessionCookieHeader;
 
+part 'academic_records.dart';
+part 'course_visits.dart';
+part 'coursework.dart';
+part 'pulse_inbox.dart';
+part 'schedule_changes.dart';
+
 const pulseHost = 'pulse.mirea.ru';
 const pulseLoginUrl =
     'https://pulse.mirea.ru/api/auth/login?redirectUri=https%3A%2F%2Fpulse.mirea.ru%2Fservices&rememberMe=True';
@@ -71,44 +77,64 @@ class ApprovalResult {
 }
 
 class PulseApi {
-  PulseApi({http.Client? client}) : _client = client ?? http.Client();
+  PulseApi({http.Client? client, this.server})
+    : _client = client ?? http.Client();
   final http.Client _client;
+  final SessionServerClient? server;
+  static const linkedSession = "aa-id:linked";
 
   Future<ApprovalResult> approve(String token, String cookie) async {
     final request = _field(1, utf8.encode(token));
+    return decodeApproval(
+      await _call(
+        cookie,
+        '/rtu_tc.attendance.api.AttendanceService/SelfApproveAttendanceThroughQRCode',
+        request,
+      ),
+    );
+  }
+
+  Future<Uint8List> _call(String cookie, String path, List<int> request) async {
     final frame = Uint8List(5 + request.length)
       ..[0] = 0
       ..buffer.asByteData().setUint32(1, request.length)
       ..setRange(5, 5 + request.length, request);
-    final httpRequest =
-        http.Request(
-            'POST',
-            Uri.https(
-              pulseHost,
-              '/rtu_tc.attendance.api.AttendanceService/SelfApproveAttendanceThroughQRCode',
-            ),
-          )
-          ..followRedirects = false
-          ..headers.addAll({
-            'content-type': 'application/grpc-web+proto',
-            'accept': 'application/grpc-web+proto',
-            'x-grpc-web': '1',
-            if (serverAccountId(cookie) == null)
-              'cookie': nfcSessionCookieHeader(cookie),
-            'x-requested-with': 'XMLHttpRequest',
-            'origin': 'https://$pulseHost',
-          })
-          ..bodyBytes = frame;
+    final httpRequest = http.Request('POST', Uri.https(pulseHost, path))
+      ..followRedirects = false
+      ..headers.addAll({
+        'content-type': 'application/grpc-web+proto',
+        'accept': 'application/grpc-web+proto',
+        'x-grpc-web': '1',
+        if (serverAccountId(cookie) == null && cookie != linkedSession)
+          'cookie': nfcSessionCookieHeader(cookie),
+        'x-requested-with': 'XMLHttpRequest',
+        'origin': 'https://$pulseHost',
+      })
+      ..bodyBytes = frame;
     final remoteId = serverAccountId(cookie);
     final response =
-        await (remoteId == null
+        await (cookie == linkedSession
+                ? server!.studentService(path.split("/").last, frame)
+                : remoteId == null
                 ? _client.send(httpRequest)
                 : ServerSessions.requireClient().proxy(
                     remoteId,
                     'attendance',
                     frame,
                   ))
-            .timeout(const Duration(seconds: 15));
+            .timeout(
+              cookie == linkedSession
+                  ? const Duration(seconds: 125)
+                  : const Duration(seconds: 15),
+            );
+    if (cookie == linkedSession && [404, 409].contains(response.statusCode)) {
+      await response.stream.listen((_) {}).cancel();
+      throw PulseApiException(
+        'Pulse connection unavailable',
+        unsupportedService: response.statusCode == 404,
+        sessionExpired: response.statusCode == 409,
+      );
+    }
     if (response.statusCode == 401 ||
         ({301, 302, 303, 307, 308}.contains(response.statusCode) &&
             (Uri.tryParse(response.headers['location'] ?? '')?.path
@@ -175,15 +201,20 @@ class PulseApi {
     if (message == null) {
       throw const PulseApiException('Пульс не вернул результат.');
     }
-    return decodeApproval(message);
+    return message;
   }
 
   void close() => _client.close();
 }
 
 class PulseApiException implements Exception {
-  const PulseApiException(this.message, {this.sessionExpired = false});
+  const PulseApiException(
+    this.message, {
+    this.sessionExpired = false,
+    this.unsupportedService = false,
+  });
   final bool sessionExpired;
+  final bool unsupportedService;
   final String message;
   @override
   String toString() => message;
@@ -268,8 +299,9 @@ List<int> _varint(int value) {
   throw const PulseApiException('Некорректный protobuf-ответ.');
 }
 
-Map<int, Uint8List> _fields(Uint8List bytes) {
-  final fields = <int, Uint8List>{};
+Map<int, Uint8List> _fields(Uint8List bytes) =>
+    Map.fromEntries(_entries(bytes));
+Iterable<MapEntry<int, Uint8List>> _entries(Uint8List bytes) sync* {
   var offset = 0;
   while (offset < bytes.length) {
     final (tag, afterTag) = _readVarint(bytes, offset);
@@ -281,15 +313,22 @@ Map<int, Uint8List> _fields(Uint8List bytes) {
       if (length > bytes.length - offset) {
         throw const PulseApiException('Некорректный protobuf-ответ.');
       }
-      fields[tag >> 3] = Uint8List.sublistView(bytes, offset, offset + length);
+      yield MapEntry(
+        tag >> 3,
+        Uint8List.sublistView(bytes, offset, offset + length),
+      );
       offset += length;
     } else if (wire == 0) {
       final start = offset;
       offset = _readVarint(bytes, offset).$2;
-      fields[tag >> 3] = Uint8List.sublistView(bytes, start, offset);
+      yield MapEntry(tag >> 3, Uint8List.sublistView(bytes, start, offset));
+    } else if (wire == 1 || wire == 5) {
+      final end = offset + (wire == 1 ? 8 : 4);
+      if (end > bytes.length) throw const FormatException();
+      yield MapEntry(tag >> 3, Uint8List.sublistView(bytes, offset, end));
+      offset = end;
     } else {
       throw const PulseApiException('Неподдерживаемый protobuf-ответ.');
     }
   }
-  return fields;
 }

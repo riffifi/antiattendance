@@ -3,12 +3,12 @@ import 'package:antiattendance/frontend/typography.dart';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'apk_update.dart';
 import 'campus_design.dart';
-import 'external_links.dart';
+
 import 'l10n.dart';
 import 'update_service.dart';
 
@@ -140,20 +140,28 @@ class _UpdatesPageState extends State<UpdatesPage> {
     }
   }
 
-  Future<void> _openRelease(Uri uri) async {
-    if (!await openWebPage(uri)) {
-      if (mounted) {
-        CampusNotice.show(
-          context,
-          message: tr(
-            context,
-            'Не удалось открыть GitHub.',
-            'Could not open GitHub.',
-          ),
-        );
-      }
-    }
-  }
+  Future<void> _openRelease(AppRelease release) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(release.tag),
+      scrollable: true,
+      content: ReleaseNotes(
+        notes: release.notes.isEmpty
+            ? tr(
+                context,
+                'В этом релизе нет описания изменений.',
+                'No release notes were provided.',
+              )
+            : release.notes,
+      ),
+      actions: [
+        CampusButton.text(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+        ),
+      ],
+    ),
+  );
 
   String _updateStatus(UpdateController updates) {
     if (updates.checking) {
@@ -191,6 +199,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
       final release = updates.release;
       final available = updates.updateAvailable && release != null;
       return CampusScaffold(
+        scrollBehind: true,
         appBar: CampusAppBar(
           title: Text(tr(context, 'Обновления', 'Updates')),
           actions: [
@@ -209,118 +218,115 @@ class _UpdatesPageState extends State<UpdatesPage> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-                children: [
-                  if (updates.checking)
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: CampusProgress.compact(strokeWidth: 2),
+              child: TopBarScroll(
+                builder: (inset) => ListView(
+                  padding: inset + const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                  children: [
+                    if (updates.checking)
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: CampusProgress.compact(strokeWidth: 2),
+                        ),
+                      )
+                    else if (available)
+                      AaText(release.tag, role: AaType.heading),
+                    if (!updates.checking) ...[
+                      const SizedBox(height: 8),
+                      AaText(_updateStatus(updates)),
+                    ],
+                    if (updates.installedVersion != null) ...[
+                      const SizedBox(height: 8),
+                      AaText(
+                        trf(
+                          context,
+                          'Установлена версия {version}',
+                          'Installed: {version}',
+                          {'version': updates.installedVersion!},
+                        ),
+                        role: AaType.caption,
+                        color: context.appearance.secondary,
                       ),
-                    )
-                  else if (available)
-                    AaText(release.tag, role: AaType.heading),
-                  if (!updates.checking) ...[
-                    const SizedBox(height: 8),
-                    AaText(_updateStatus(updates)),
-                  ],
-                  if (updates.installedVersion != null) ...[
-                    const SizedBox(height: 8),
-                    AaText(
-                      trf(
-                        context,
-                        'Установлена версия {version}',
-                        'Installed: {version}',
-                        {'version': updates.installedVersion!},
+                    ],
+                    if (release?.publishedAt != null) ...[
+                      const SizedBox(height: 4),
+                      AaText(
+                        MaterialLocalizations.of(context)
+                            .formatMediumDate(release!.publishedAt!.toLocal()),
+                        role: AaType.caption,
+                        color: context.appearance.secondary,
                       ),
-                      role: AaType.caption,
-                      color: context.appearance.secondary,
-                    ),
-                  ],
-                  if (release?.publishedAt != null) ...[
-                    const SizedBox(height: 4),
-                    AaText(
-                      MaterialLocalizations.of(context)
-                          .formatMediumDate(release!.publishedAt!.toLocal()),
-                      role: AaType.caption,
-                      color: context.appearance.secondary,
-                    ),
-                  ],
-                  if (_downloading) ...[
-                    const SizedBox(height: 16),
-                    CampusProgress.linear(value: _downloadProgress),
-                  ],
-                  if (_downloadError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: AaText(
-                          _downloadError!,
-                          color: context.appearance.danger,
+                    ],
+                    if (_downloading) ...[
+                      const SizedBox(height: 16),
+                      CampusProgress.linear(value: _downloadProgress),
+                    ],
+                    if (_downloadError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: AaText(
+                            _downloadError!,
+                            color: context.appearance.danger,
+                          ),
                         ),
                       ),
-                    ),
-                  const SizedBox(height: 20),
-                  CampusButton.action(
-                    onPressed: _downloading || updates.checking
-                        ? null
-                        : available
-                        ? (Platform.isAndroid || widget.downloadApk != null) &&
-                                  release.apk != null
-                              ? () => _downloadAndInstall(release)
-                              : () => _openRelease(release.page)
-                        : () => updates.check(),
-                    label: Text(
-                      _downloading
-                          ? _downloadProgress == null
-                                ? tr(context, 'Скачиваем…', 'Downloading…')
-                                : trf(
-                                    context,
-                                    'Скачиваем: {percent}%',
-                                    'Downloading {percent}%',
-                                    {
-                                      'percent': (_downloadProgress! * 100)
-                                          .round(),
-                                    },
-                                  )
+                    const SizedBox(height: 20),
+                    CampusButton.action(
+                      onPressed: _downloading || updates.checking
+                          ? null
                           : available
                           ? (Platform.isAndroid ||
                                         widget.downloadApk != null) &&
                                     release.apk != null
-                                ? tr(
-                                    context,
-                                    'Установить обновление',
-                                    'Install update',
-                                  )
-                                : tr(context, 'Открыть релиз', 'Open release')
-                          : tr(context, 'Проверить', 'Check now'),
-                    ),
-                  ),
-                  if (release != null) ...[
-                    CampusSectionTitle(tr(context, 'Что нового', 'What’s new')),
-                    ReleaseNotes(
-                      notes: release.notes.isEmpty
-                          ? tr(
-                              context,
-                              'В этом релизе нет описания изменений.',
-                              'No release notes were provided.',
-                            )
-                          : release.notes,
-                    ),
-                    const SizedBox(height: 8),
-                    CampusButton.action(
-                      onPressed: () => _openRelease(release.page),
+                                ? () => _downloadAndInstall(release)
+                                : () => _openRelease(release)
+                          : () => updates.check(),
                       label: Text(
-                        tr(context, 'Страница релиза', 'Release page'),
+                        _downloading
+                            ? _downloadProgress == null
+                                  ? tr(context, 'Скачиваем…', 'Downloading…')
+                                  : trf(
+                                      context,
+                                      'Скачиваем: {percent}%',
+                                      'Downloading {percent}%',
+                                      {
+                                        'percent': (_downloadProgress! * 100)
+                                            .round(),
+                                      },
+                                    )
+                            : available
+                            ? (Platform.isAndroid ||
+                                          widget.downloadApk != null) &&
+                                      release.apk != null
+                                  ? tr(
+                                      context,
+                                      'Установить обновление',
+                                      'Install update',
+                                    )
+                                  : tr(context, 'Открыть релиз', 'Open release')
+                            : tr(context, 'Проверить', 'Check now'),
                       ),
-                      style: CampusButtonStyle.text,
                     ),
+                    if (release != null) ...[
+                      CampusSectionTitle(
+                        tr(context, 'Что нового', 'What’s new'),
+                      ),
+                      ReleaseNotes(
+                        notes: release.notes.isEmpty
+                            ? tr(
+                                context,
+                                'В этом релизе нет описания изменений.',
+                                'No release notes were provided.',
+                              )
+                            : release.notes,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

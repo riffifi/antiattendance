@@ -11,7 +11,7 @@ import 'expressive.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:nfc_pass_client/nfc_pass_client.dart';
 
@@ -22,7 +22,8 @@ import 'nfc_pass.dart';
 import 'session_check.dart';
 import 'widget_preview.dart';
 import 'server_sessions.dart';
-import 'external_links.dart';
+
+import 'package:url_launcher/url_launcher.dart';
 
 class NfcPassPage extends StatefulWidget {
   const NfcPassPage({
@@ -606,7 +607,21 @@ class NfcPassPageState extends State<NfcPassPage> with WidgetsBindingObserver {
     setState(() => _busy = true);
     try {
       final url = await server.requestPassAccess(id);
-      if (!await openWebPage(url)) throw StateError('Could not open Telegram');
+      final bot = url.pathSegments.single;
+      if (!RegExp(r'^[A-Za-z0-9_]+$').hasMatch(bot)) {
+        throw const FormatException();
+      }
+      final target = Uri(
+        scheme: 'tg',
+        host: 'resolve',
+        queryParameters: {
+          'domain': bot,
+          'start': ?url.queryParameters['start'],
+        },
+      );
+      if (!await launchUrl(target, mode: LaunchMode.externalApplication)) {
+        throw StateError('Could not open Telegram');
+      }
     } catch (_) {
       if (mounted) {
         setState(

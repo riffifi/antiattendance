@@ -1,3 +1,5 @@
+import 'package:antiattendance/about_page.dart';
+
 import 'frontend_test_helpers.dart';
 
 import 'package:antiattendance/screen_navigation.dart';
@@ -7,6 +9,7 @@ import 'dart:convert';
 import 'package:antiattendance/accounts.dart';
 import 'package:antiattendance/app_settings.dart';
 import 'package:antiattendance/app_theme.dart';
+import 'package:antiattendance/frontend/flclashx/sidebar.dart';
 import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/debug_menu_page.dart';
 import 'package:antiattendance/main.dart';
@@ -14,7 +17,7 @@ import 'package:antiattendance/nfc_pass.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'widget_test.dart' show MemoryAccountStore, MemoryLogStore;
@@ -118,6 +121,33 @@ void main() {
       expect(jsonEncode(report), isNot(contains('secret-error-token')));
     },
   );
+
+  testWidgets('developer launcher opens About and returns to diagnostics', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: DebugMenuPage(loadReport: (_) async => {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final launcher = find.textContaining(
+      RegExp('Activity launcher|Запуск экранов'),
+    );
+    await tester.tap(launcher);
+    await tester.pumpAndSettle();
+    final about = find.textContaining(RegExp(r'^About$|^О приложении$'));
+    await tester.ensureVisible(about);
+    await tester.pumpAndSettle();
+    await tester.tap(about);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AboutPage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(launcher, findsOneWidget);
+  });
 
   testWidgets(
     'five downward rail swipes reveal session-only developer destination and report can be copied',
@@ -233,7 +263,7 @@ void main() {
       expect(find.byType(DebugMenuPage), findsNothing);
       expect(
         tester
-            .widget<NavigationRail>(find.byType(NavigationRail))
+            .widget<NavigationSidebar>(find.byType(NavigationSidebar))
             .destinations
             .length,
         4,

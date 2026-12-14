@@ -1,7 +1,9 @@
 import 'package:antiattendance/campus_design.dart';
+import 'package:antiattendance/frontend/flclashx/icons/glyph_icon.dart';
+import 'package:antiattendance/frontend/flclashx/switch.dart';
 import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -35,12 +37,7 @@ void main() {
             reduced: reduced,
           ),
         );
-        final track = find
-            .descendant(
-              of: find.byType(CampusSwitch),
-              matching: find.byType(CustomPaint),
-            )
-            .last;
+        final track = find.byType(CommonSwitch);
         final before = tester.getRect(track);
         await tester.tap(find.byType(CampusSwitch));
         await tester.pump();
@@ -68,7 +65,7 @@ void main() {
         ),
       );
       final row = find.byType(CampusListItem);
-      final glyph = find.byIcon(Icons.chevron_right_rounded);
+      final glyph = find.byType(GlyphIcon);
       final original = tester.getCenter(glyph);
       final bounds = tester.getRect(row);
       final press = await tester.startGesture(
@@ -104,8 +101,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(value, 1);
     expect(
-      tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).last.selected,
-      isTrue,
+      find.ancestor(
+        of: find.text('Two'),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Semantics && widget.properties.selected == true,
+        ),
+      ),
+      findsOneWidget,
     );
   });
 }

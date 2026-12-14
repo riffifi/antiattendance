@@ -5,7 +5,6 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import 'app_theme.dart';
 import 'campus_design.dart';
 import 'l10n.dart';
 
@@ -70,7 +69,7 @@ class _AboutLogoState extends State<AboutLogo>
   @override
   Widget build(BuildContext context) {
     final back = math.cos(_angle) < 0;
-    final p = context.palette;
+    final p = Theme.of(context).colorScheme;
     final transform = Matrix4.identity()
       ..setEntry(3, 2, .0008)
       ..rotateX(_angle)
@@ -137,9 +136,10 @@ class _AboutLogoState extends State<AboutLogo>
                     ),
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(widget.size * .28),
                       color: back ? Colors.white : p.surface,
                       border: Border.all(
-                        color: _focused ? p.blue : p.line,
+                        color: _focused ? p.primary : p.outlineVariant,
                         width: _focused ? 2 : 1,
                       ),
                     ),

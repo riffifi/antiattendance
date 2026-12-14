@@ -1,14 +1,26 @@
+import 'frontend/frosted_header.dart';
+
 import 'package:antiattendance/frontend/material_controls.dart';
+import 'package:antiattendance/frontend/flclashx/icons/app_glyphs.dart';
+import 'package:antiattendance/frontend/flclashx/icons/glyph_icon.dart';
+import 'package:antiattendance/frontend/flclashx/button.dart';
+import 'package:antiattendance/frontend/flclashx/input.dart';
+import 'package:antiattendance/frontend/flclashx/navigation_dock.dart'
+    show ElasticPress;
+import 'package:antiattendance/frontend/flclashx/metrics.dart';
+import 'package:antiattendance/frontend/flclashx/shape.dart';
+import 'package:antiattendance/frontend/flclashx/typography.dart';
 import 'package:antiattendance/frontend/typography.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_haptics.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'app_theme.dart';
-export 'editorial_controls.dart';
+export 'campus_controls.dart';
+export 'frontend/frosted_header.dart' show TopBarScroll;
 export 'frontend/pull_to_refresh.dart';
 export 'campus_models.dart';
 import 'campus_models.dart';
@@ -37,13 +49,20 @@ class CampusBrand extends StatelessWidget {
 
 /// Keeps supporting screens on the same reading column, including safe insets.
 class CampusPageBody extends StatelessWidget {
-  const CampusPageBody({super.key, required this.child, this.maxWidth = 960});
+  const CampusPageBody({
+    super.key,
+    required this.child,
+    this.maxWidth = 960,
+    this.safeBottom = true,
+  });
   final Widget child;
   final double maxWidth;
+  final bool safeBottom;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
+    bottom: safeBottom,
     child: Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
@@ -417,19 +436,37 @@ class CampusButton extends StatelessWidget {
           : child,
     );
     return switch (style) {
-      CampusButtonStyle.filled => FilledButton(
-        onPressed: callback,
-        child: label,
+      CampusButtonStyle.filled => ElasticPress(
+        enabled: callback != null,
+        child: FilledButton(
+          style: ElasticPress.buttonStyle,
+          onPressed: callback,
+          child: label,
+        ),
       ),
-      CampusButtonStyle.tonal => FilledButton.tonal(
-        onPressed: callback,
-        child: label,
+      CampusButtonStyle.tonal
+          when child is Text && (child as Text).data != null =>
+        TonalButton(
+          size: TonalButtonSize.docked,
+          label: (child as Text).data!,
+          onPressed: callback,
+        ),
+      CampusButtonStyle.tonal => TonalButtonTheme(
+        size: TonalButtonSize.docked,
+        child: FilledButton(onPressed: callback, child: label),
       ),
       CampusButtonStyle.outlined => OutlinedButton(
         onPressed: callback,
         child: label,
       ),
-      CampusButtonStyle.text => TextButton(onPressed: callback, child: child),
+      CampusButtonStyle.text => ElasticPress(
+        enabled: callback != null,
+        child: TextButton(
+          style: ElasticPress.buttonStyle,
+          onPressed: callback,
+          child: label,
+        ),
+      ),
     };
   }
 }
@@ -475,6 +512,7 @@ class CampusListItem extends StatelessWidget {
     this.supportingText,
     this.leading,
     this.trailing,
+    this.actions,
     this.onTap,
     this.selected = false,
     this.showDivider = true,
@@ -484,6 +522,7 @@ class CampusListItem extends StatelessWidget {
   final String? supportingText;
   final Widget? leading;
   final Widget? trailing;
+  final Widget? actions;
   final VoidCallback? onTap;
   final bool selected, showDivider;
   final bool navigation;
@@ -494,20 +533,25 @@ class CampusListItem extends StatelessWidget {
       children: [
         Material(
           color: selected ? scheme.secondaryContainer : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          shape: AppShape.md,
           clipBehavior: Clip.antiAlias,
           child: LayoutBuilder(
             builder: (context, bounds) => ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 4,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              minTileHeight: listRowMinHeight,
+              minVerticalPadding: listRowVerticalPadding,
+              titleTextStyle: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: scheme.onSurface),
+              subtitleTextStyle: AppTextStyle.subheadline
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant),
               title: Text(headline),
               subtitle: supportingText == null ? null : Text(supportingText!),
               leading: leading,
               trailing: trailing == null
                   ? (navigation
-                        ? const Icon(Icons.chevron_right_rounded)
+                        ? const GlyphIcon(AppGlyphs.chevronForward, size: 20)
                         : null)
                   : ConstrainedBox(
                       constraints: BoxConstraints(
@@ -525,7 +569,16 @@ class CampusListItem extends StatelessWidget {
             ),
           ),
         ),
-        if (showDivider) const Divider(indent: 14, endIndent: 14),
+        if (actions != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+              child: actions,
+            ),
+          ),
+        if (showDivider)
+          Divider(indent: leading == null ? 16 : 54, endIndent: 16),
       ],
     );
   }
@@ -577,29 +630,33 @@ class CampusTextField extends StatelessWidget {
   final String? suffixText;
   final String? error;
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    focusNode: focusNode,
-    autofocus: autofocus,
-    autocorrect: autocorrect,
-    enableSuggestions: enableSuggestions,
-    obscureText: obscureText,
-    enabled: enabled,
-    maxLength: maxLength,
-    keyboardType: keyboardType,
-    textInputAction: textInputAction,
-    inputFormatters: inputFormatters,
-    onChanged: onChanged,
-    onSubmitted: onSubmitted,
-    textCapitalization: textCapitalization,
-    textAlign: textAlign,
-    decoration: InputDecoration(
-      labelText: label,
-      hintText: placeholder,
-      prefixIcon: leading,
-      suffixIcon: trailing,
-      suffixText: suffixText,
-      errorText: error,
+  Widget build(BuildContext context) => FilledInputTheme(
+    borderRadius: AppRadius.md,
+    child: TextField(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      obscureText: obscureText,
+      enabled: enabled,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      textCapitalization: textCapitalization,
+      textAlign: textAlign,
+      decoration: InputDecoration(
+        labelText: label,
+        floatingLabelBehavior: FloatingLabelBehavior.auto,
+        hintText: placeholder,
+        prefixIcon: leading,
+        suffixIcon: trailing,
+        suffixText: suffixText,
+        errorText: error,
+      ),
     ),
   );
 }
@@ -672,22 +729,27 @@ class CampusScaffold extends StatelessWidget {
     this.bottomNavigationBar,
     this.backgroundColor,
     this.resizeToAvoidBottomInset = true,
+    this.safeBottom = true,
+    this.scrollBehind = false,
   });
+  final bool scrollBehind;
   final CampusAppBar? appBar;
   final Widget body;
   final Widget? bottomNavigationBar;
   final Color? backgroundColor;
   final bool resizeToAvoidBottomInset;
+  final bool safeBottom;
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    extendBodyBehindAppBar: scrollBehind && appBar != null,
     appBar: appBar,
     backgroundColor: backgroundColor,
     resizeToAvoidBottomInset: resizeToAvoidBottomInset,
     bottomNavigationBar: bottomNavigationBar,
     body: SafeArea(
-      top: appBar != null,
-      bottom: bottomNavigationBar == null,
+      top: appBar != null && !scrollBehind,
+      bottom: safeBottom && bottomNavigationBar == null,
       child: body,
     ),
   );
@@ -701,6 +763,7 @@ class CampusAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.automaticallyImplyLeading = true,
     this.leadingWidth,
+    this.centerTitle,
     this.preserveTitleCase = false,
     this.compact = false,
   });
@@ -709,19 +772,41 @@ class CampusAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final bool automaticallyImplyLeading;
   final double? leadingWidth;
+  final bool? centerTitle;
   final bool preserveTitleCase;
   final bool compact;
   @override
   Size get preferredSize => const Size.fromHeight(64);
   @override
-  Widget build(BuildContext context) => AppBar(
-    title: title,
-    actions: actions,
-    actionsPadding: const EdgeInsetsDirectional.only(end: 24),
-    leadingWidth: leadingWidth ?? 56,
-    automaticallyImplyLeading: automaticallyImplyLeading,
-    leading: leading,
-  );
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context);
+    final showDismiss =
+        automaticallyImplyLeading && route?.impliesAppBarDismissal == true;
+    final dismiss = route is PageRoute && route.fullscreenDialog
+        ? const CloseButton()
+        : const BackButton();
+    return AppBar(
+      forceMaterialTransparency: true,
+      flexibleSpace: const FrostedHeader(),
+      centerTitle: centerTitle,
+      titleTextStyle: AppTextStyle.pageTitle.of(context),
+      title: title,
+      actions: actions,
+      actionsPadding: const EdgeInsetsDirectional.only(end: 24),
+      leadingWidth:
+          leadingWidth ??
+          TonalButtonSize.bar.button +
+              (MediaQuery.sizeOf(context).width < 760 ? 32 : 40),
+      automaticallyImplyLeading: automaticallyImplyLeading,
+      leading:
+          leading ??
+          (showDismiss
+              ? Center(
+                  child: TonalButtonTheme(child: ElasticPress(child: dismiss)),
+                )
+              : null),
+    );
+  }
 }
 
 class AaRevealSlot extends StatelessWidget {

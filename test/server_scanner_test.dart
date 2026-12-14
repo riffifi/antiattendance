@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:antiattendance/aa_id.dart';
 import 'package:antiattendance/app_theme.dart';
@@ -8,7 +9,7 @@ import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_login_page.dart';
 import 'package:antiattendance/server_scan_queue.dart';
 import 'package:antiattendance/server_sessions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -322,46 +323,34 @@ void main() {
   }
 
   for (final trusted in [true, false]) {
-    testWidgets(
-      'browser sign-in link is offered only for a MIREA challenge ($trusted)',
-      (tester) async {
-        final png = base64Encode(File('icon/app_icon.png').readAsBytesSync());
-        const url =
-            'https://sso.mirea.ru/realms/mirea/qr-code-auth/scan?qrToken=example';
-        Uri? opened;
-        AaId.httpClient = () => MockClient(
-          (r) async => r.method == 'POST'
-              ? response({'id': 'job', 'token': 'secret'})
-              : response({
-                  'status': 'login',
-                  'qr': trusted ? url : 'https://example.com/steal',
-                  'qr_png': 'data:image/png;base64,$png',
-                }),
-        );
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light,
-            home: ServerLoginPage(
-              address: defaultAaIdUrl,
-              browserOpener: (uri, _) async {
-                opened = uri;
-                return true;
-              },
-            ),
-          ),
-        );
-        await settleNetwork(tester);
-        if (trusted) {
-          expect(find.text('Open in browser'), findsOneWidget);
-          await tester.tap(find.text('Open in browser'));
-          await settleNetwork(tester);
-          expect(opened.toString(), url);
-        } else {
-          expect(find.text('Open in browser'), findsNothing);
-        }
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpAndSettle();
-      },
-    );
+    testWidgets('native sign-in QR renders only a MIREA challenge ($trusted)', (
+      tester,
+    ) async {
+      const url =
+          'https://sso.mirea.ru/realms/mirea/qr-code-auth/scan?qrToken=example';
+
+      AaId.httpClient = () => MockClient(
+        (r) async => r.method == 'POST'
+            ? response({'id': 'job', 'token': 'secret'})
+            : response({
+                'status': 'login',
+                'qr': trusted ? url : 'https://example.com/steal',
+              }),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const ServerLoginPage(address: defaultAaIdUrl),
+        ),
+      );
+      await settleNetwork(tester);
+      expect(find.byType(QrImageView), trusted ? findsOneWidget : findsNothing);
+      expect(
+        find.text('Open in browser'),
+        trusted ? findsOneWidget : findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
   }
 }

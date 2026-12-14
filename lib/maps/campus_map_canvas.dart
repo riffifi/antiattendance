@@ -2,14 +2,17 @@ import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'campus_map_data.dart';
 import 'floor_georeference.dart';
 import 'indoor_route_planner.dart';
 import '../l10n.dart';
-import '../editorial_controls.dart';
+import '../frontend/flclashx/shape.dart';
+import '../frontend/flclashx/button.dart';
+import '../frontend/flclashx/icons/app_glyphs.dart';
+import '../frontend/flclashx/icons/glyph_icon.dart';
 
 class CampusMapCanvas extends StatefulWidget {
   const CampusMapCanvas({
@@ -178,6 +181,9 @@ class _CampusMapCanvasState extends State<CampusMapCanvas> {
                       children: [
                         SvgPicture.string(
                           widget.floor.svg,
+                          colorMapper: _FloorColors(
+                            Theme.of(context).colorScheme,
+                          ),
                           width: widget.floor.width,
                           height: widget.floor.height,
                         ),
@@ -185,6 +191,7 @@ class _CampusMapCanvasState extends State<CampusMapCanvas> {
                           child: IgnorePointer(
                             child: CustomPaint(
                               painter: _MapPainter(
+                                colors: Theme.of(context).colorScheme,
                                 transform: _transform,
                                 viewport: _viewport,
                                 floor: widget.floor,
@@ -210,32 +217,33 @@ class _CampusMapCanvasState extends State<CampusMapCanvas> {
               right: 12,
               bottom: 12,
               child: Container(
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: context.appearance.surface,
-                  border: Border.all(color: context.appearance.line),
+                  shape: AppShape.xl,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CampusTextAction(
-                      icon: Icons.add_rounded,
-                      onPressed: () => _zoom(1.5),
-                      tooltip: tr(context, 'Приблизить', 'Zoom in'),
-                      label: tr(context, 'Приблизить', 'Zoom in'),
-                    ),
-                    CampusTextAction(
-                      icon: Icons.remove_rounded,
-                      onPressed: () => _zoom(1 / 1.5),
-                      tooltip: tr(context, 'Отдалить', 'Zoom out'),
-                      label: tr(context, 'Отдалить', 'Zoom out'),
-                    ),
-                    CampusTextAction(
-                      icon: Icons.center_focus_strong_rounded,
-                      onPressed: _focus,
-                      tooltip: tr(context, 'Показать на карте', 'Focus map'),
-                      label: tr(context, 'Показать на карте', 'Focus map'),
-                    ),
-                  ],
+                child: TonalButtonTheme(
+                  grouped: true,
+                  size: TonalButtonSize.docked,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const GlyphIcon(AppGlyphs.add),
+                        tooltip: tr(context, 'Приблизить', 'Zoom in'),
+                        onPressed: () => _zoom(1.5),
+                      ),
+                      IconButton(
+                        icon: const GlyphIcon(AppGlyphs.remove),
+                        tooltip: tr(context, 'Отдалить', 'Zoom out'),
+                        onPressed: () => _zoom(1 / 1.5),
+                      ),
+                      IconButton(
+                        icon: const GlyphIcon(AppGlyphs.pin),
+                        tooltip: tr(context, 'Показать на карте', 'Focus map'),
+                        onPressed: _focus,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -246,8 +254,36 @@ class _CampusMapCanvasState extends State<CampusMapCanvas> {
   );
 }
 
+class _FloorColors extends ColorMapper {
+  const _FloorColors(this.scheme);
+
+  final ColorScheme scheme;
+
+  @override
+  Color substitute(
+    String? id,
+    String elementName,
+    String attributeName,
+    Color color,
+  ) => switch (color.toARGB32()) {
+    0xfff4f7fc => scheme.surfaceContainerLowest,
+    0xffe0e7f0 => scheme.surfaceContainerHighest,
+    0xfff9fbfe => scheme.surfaceContainerLow,
+    0xff7d8da6 => scheme.outline,
+    _ => color,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is _FloorColors && other.scheme == scheme;
+
+  @override
+  int get hashCode => scheme.hashCode;
+}
+
 class _MapPainter extends CustomPainter {
   _MapPainter({
+    required this.colors,
     required this.transform,
     required this.viewport,
     required this.floor,
@@ -260,6 +296,7 @@ class _MapPainter extends CustomPainter {
     this.accuracyMeters,
     this.kind,
   }) : super(repaint: transform);
+  final ColorScheme colors;
   final TransformationController transform;
   final Size viewport;
   final CampusFloor floor;
@@ -274,7 +311,7 @@ class _MapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final scale = transform.value.getMaxScaleOnAxis();
     final line = Paint()
-      ..color = const Color(0xFF6750A4)
+      ..color = colors.primary
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5 / scale
       ..strokeCap = StrokeCap.round
@@ -289,7 +326,7 @@ class _MapPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = Colors.white
+          ..color = colors.surface
           ..style = PaintingStyle.stroke
           ..strokeWidth = 8 / scale,
       );
@@ -327,12 +364,12 @@ class _MapPainter extends CustomPainter {
       final color = place.id == start?.id
           ? const Color(0xFF2E7D32)
           : chosen
-          ? const Color(0xFFE65100)
+          ? colors.tertiary
           : place.kind == 'toilet'
           ? const Color(0xFF1565C0)
           : place.kind == 'cafeteria'
           ? const Color(0xFFAD1457)
-          : const Color(0xFF6750A4);
+          : colors.primary;
       canvas.drawCircle(
         point,
         (chosen ? 7 : 4) / scale,
@@ -343,8 +380,7 @@ class _MapPainter extends CustomPainter {
           text: place.label,
           style: TextStyle(
             fontSize: 12 / scale,
-            fontFamily: 'Geist',
-            color: color,
+            color: chosen ? colors.onSurface : colors.onSurfaceVariant,
             fontWeight: chosen ? FontWeight.w800 : FontWeight.w600,
           ),
         ),
@@ -360,7 +396,7 @@ class _MapPainter extends CustomPainter {
       shownLabels.add(label);
       canvas.drawRRect(
         RRect.fromRectAndRadius(label, Radius.circular(4 / scale)),
-        Paint()..color = Colors.white.withValues(alpha: .92),
+        Paint()..color = colors.surface.withValues(alpha: .94),
       );
       text.paint(canvas, Offset(label.left + 2 / scale, label.top + 2 / scale));
     }
@@ -370,27 +406,23 @@ class _MapPainter extends CustomPainter {
       canvas.drawCircle(
         center,
         radius,
-        Paint()..color = const Color(0xFF1976D2).withValues(alpha: .13),
+        Paint()..color = colors.primary.withValues(alpha: .13),
       );
       canvas.drawCircle(
         center,
         radius,
         Paint()
-          ..color = const Color(0xFF1976D2).withValues(alpha: .4)
+          ..color = colors.primary.withValues(alpha: .4)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1 / scale,
       );
       canvas.drawCircle(center, 8 / scale, Paint()..color = Colors.white);
-      canvas.drawCircle(
-        center,
-        6 / scale,
-        Paint()..color = const Color(0xFF1976D2),
-      );
+      canvas.drawCircle(center, 6 / scale, Paint()..color = colors.primary);
     }
   }
 
   Color colorForPlace(bool start) =>
-      start ? const Color(0xFF2E7D32) : const Color(0xFFE65100);
+      start ? const Color(0xFF2E7D32) : colors.tertiary;
 
   @override
   bool shouldRepaint(covariant _MapPainter old) => true;

@@ -30,11 +30,11 @@
             android:id="@+id/widget_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxLines="1"
+            android:maxLines="2"
             android:ellipsize="end"
             android:text="@string/scan_all_widget_wide_title"
             android:textColor="@color/shortcut_foreground"
             android:textSize="14sp"
-            android:textStyle="normal" />
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

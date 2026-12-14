@@ -1,9 +1,14 @@
 import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'campus_design.dart';
 import 'frontend/page_layout.dart';
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/chip.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
+import 'frontend/flclashx/shape.dart';
 import 'l10n.dart';
 import 'server_api.dart';
 import 'server_sessions.dart';
@@ -62,57 +67,55 @@ class _ServerTodayPageState extends State<ServerTodayPage> {
   }
 
   Widget _person(TodayPersonSummary summary) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CampusDisclosure(
-          key: ValueKey('today-${_data?['date']}-${summary.id}'),
-          title: summary.name,
-          subtitle: [
-            trf(
-              context,
-              'Подтверждено {count} из {total}',
-              '{count} of {total} confirmed',
-              {'count': summary.confirmations, 'total': summary.lessons.length},
-            ),
-            if (summary.signInNeeded)
-              tr(context, 'Нужен повторный вход', 'Sign-in needed'),
-            if ('${summary.person['group_name'] ?? ''}'.isNotEmpty)
-              '${summary.person['group_name']}',
-          ].join(' · '),
-          children: [
-            for (final lesson in summary.lessons)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AaText(
-                      '${lesson['start']}–${lesson['end']} · ${lesson['subject']}',
-                      role: AaType.body,
-                    ),
-                    const SizedBox(height: 6),
-                    AaText(
-                      summary.mark(lesson) == null
-                          ? lesson['state'] == 'future'
-                                ? tr(context, 'Позже сегодня', 'Later today')
-                                : '—'
-                          : trMessage(
-                              context,
-                              '${summary.mark(lesson)?['message'] ?? summary.mark(lesson)?['state'] ?? '—'}',
-                            ),
-                      role: AaType.caption,
-                      color: summary.confirmed(lesson)
-                          ? context.appearance.accentText
-                          : context.appearance.secondary,
-                    ),
-                  ],
-                ),
+    padding: const EdgeInsets.only(top: 8),
+    child: DashboardCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: CampusDisclosure(
+        key: ValueKey('today-${_data?['date']}-${summary.id}'),
+        title: summary.name,
+        subtitle: [
+          trf(
+            context,
+            'Подтверждено {count} из {total}',
+            '{count} of {total} confirmed',
+            {'count': summary.confirmations, 'total': summary.lessons.length},
+          ),
+          if (summary.signInNeeded)
+            tr(context, 'Нужен повторный вход', 'Sign-in needed'),
+          if ('${summary.person['group_name'] ?? ''}'.isNotEmpty)
+            '${summary.person['group_name']}',
+        ].join(' · '),
+        children: [
+          for (final lesson in summary.lessons)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AaText(
+                    '${lesson['start']}–${lesson['end']} · ${lesson['subject']}',
+                    role: AaType.body,
+                  ),
+                  const SizedBox(height: 6),
+                  AaText(
+                    summary.mark(lesson) == null
+                        ? lesson['state'] == 'future'
+                              ? tr(context, 'Позже сегодня', 'Later today')
+                              : '—'
+                        : trMessage(
+                            context,
+                            '${summary.mark(lesson)?['message'] ?? summary.mark(lesson)?['state'] ?? '—'}',
+                          ),
+                    role: AaType.caption,
+                    color: summary.confirmed(lesson)
+                        ? context.appearance.accentText
+                        : context.appearance.secondary,
+                  ),
+                ],
               ),
-          ],
-        ),
-      ],
+            ),
+        ],
+      ),
     ),
   );
 
@@ -130,10 +133,7 @@ class _ServerTodayPageState extends State<ServerTodayPage> {
         )
         .toList();
     final header = <Widget>[
-      SizedBox(
-        height: 20,
-        child: _busy ? const CampusProgress.compact() : null,
-      ),
+      if (_busy && _data == null) const Center(child: CampusProgress.compact()),
       if (_error != null) ServerMessage(message: _error!),
       if (_error != null && _data != null)
         ServerMessage(
@@ -157,30 +157,37 @@ class _ServerTodayPageState extends State<ServerTodayPage> {
           message: trMessage(context, '${_data!['schedule_error']}'),
         ),
       if (_data != null) ...[
-        AaText(
-          [
-            _data!['group_name'],
-            _data!['date'],
-          ].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
-          role: AaType.value,
+        DashboardCard(
+          radius: AppRadius.xl,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  GlyphIcon(
+                    AppGlyphs.clock,
+                    size: 22,
+                    color: context.appearance.accentText,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AaText(
+                      '${_data!['date'] ?? ''}',
+                      role: AaType.value,
+                    ),
+                  ),
+                ],
+              ),
+              if (_data!['group_name'] case final String group
+                  when group.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                AaText(group, role: AaType.heading),
+              ],
+              const SizedBox(height: 10),
+              CommonChip(label: classCountLabel(context, lessons.length)),
+            ],
+          ),
         ),
-        if (lessons.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          AaText(
-            classCountLabel(context, lessons.length),
-            color: context.appearance.secondary,
-          ),
-          const SizedBox(height: 16),
-          AaText(
-            tr(
-              context,
-              'Раскройте имя, чтобы увидеть занятия. «—» означает, что результата пока нет.',
-              'Open a name to see classes. “—” means no result is available yet.',
-            ),
-            role: AaType.caption,
-            color: context.appearance.secondary,
-          ),
-        ],
         if (lessons.isEmpty && _data?['schedule_error'] == null)
           AaEmptyState(
             title: tr(context, 'Занятий нет', 'No classes'),
@@ -255,17 +262,20 @@ class _ServerTodayPageState extends State<ServerTodayPage> {
     ];
     final showPeople = lessons.isNotEmpty;
     return CampusScaffold(
+      scrollBehind: true,
       appBar: CampusAppBar(title: Text(tr(context, 'За день', 'Today'))),
       body: CampusRefresh(
         onRefresh: _load,
-        child: ListView.builder(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: AaPageLayout.insets(context),
-          physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: header.length + (showPeople ? visible.length : 0),
-          itemBuilder: (context, index) => index < header.length
-              ? header[index]
-              : _person(visible[index - header.length]),
+        child: TopBarScroll(
+          builder: (inset) => ListView.builder(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: inset + AaPageLayout.insets(context),
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: header.length + (showPeople ? visible.length : 0),
+            itemBuilder: (context, index) => index < header.length
+                ? header[index]
+                : _person(visible[index - header.length]),
+          ),
         ),
       ),
     );

@@ -4,11 +4,18 @@ import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'campus_design.dart';
-import 'frontend/command_bar.dart';
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/button.dart';
+import 'frontend/flclashx/chip.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
+import 'frontend/flclashx/navigation_dock.dart' show ElasticPress;
+import 'frontend/flclashx/shape.dart';
+import 'frontend/page_layout.dart';
 import 'l10n.dart';
 import 'pulse_api.dart';
 import 'qr_tracking.dart';
@@ -43,7 +50,6 @@ class _ServerQrScannerState extends State<ServerQrScanner>
     people: widget.people,
     lessonStart: widget.lessonStart,
   );
-  bool _torch = false;
   String? _hint;
   int _confirmed = 0;
   bool _blocked = false;
@@ -99,174 +105,234 @@ class _ServerQrScannerState extends State<ServerQrScanner>
         : tr(context, 'В очереди', 'Queued');
   }
 
+  void _detect(BarcodeCapture capture) {
+    for (final code in capture.barcodes) {
+      final raw = code.rawValue;
+      if (raw == null) continue;
+      try {
+        attendanceTokenFromQr(raw);
+      } on FormatException {
+        if (_hint == null) {
+          setState(
+            () => _hint = tr(
+              context,
+              'Нужен QR-код посещаемости.',
+              'Scan an attendance QR code.',
+            ),
+          );
+        }
+        continue;
+      }
+      if (_hint != null) setState(() => _hint = null);
+      _tracker.detect(code.corners, capture.size);
+      unawaited(_queue.accept(raw));
+      break;
+    }
+  }
+
+  Future<void> _toggleTorch() async {
+    try {
+      await _camera.toggleTorch();
+    } catch (_) {
+      // The camera can stop between reading its state and tapping the control.
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_queue.processing,
-    child: CampusScaffold(
-      appBar: CampusAppBar(
-        compact: true,
-        title: Text(tr(context, 'Сканировать QR', 'Scan QR')),
-        leading: CampusTextAction(
-          icon: Icons.close_rounded,
-          label: tr(context, 'Закрыть', 'Close'),
-          onPressed: _queue.processing ? null : _close,
-        ),
-        actions: [
-          CampusCommandMenu(
-            commands: [
-              CampusCommand(
-                icon: _torch
-                    ? Icons.flashlight_off_rounded
-                    : Icons.flashlight_on_rounded,
-                label: tr(context, 'Фонарик', 'Flashlight'),
-                onPressed: () async {
-                  try {
-                    await _camera.toggleTorch();
-                    if (mounted) setState(() => _torch = !_torch);
-                  } catch (_) {}
-                },
-              ),
-              if (_queue.blocked && _queue.canRetry)
-                CampusCommand(
-                  icon: Icons.refresh_rounded,
-                  label: tr(context, 'Повторить', 'Retry'),
-                  onPressed: _queue.processing ? null : _queue.retry,
-                ),
-              CampusCommand(
-                icon: Icons.check_rounded,
-                label: tr(context, 'Готово', 'Done'),
-                onPressed: _queue.processing ? null : _close,
-              ),
-            ],
+  Widget build(BuildContext context) {
+    final gutter = AaPageLayout.gutter(context);
+    return PopScope(
+      canPop: !_queue.processing,
+      child: CampusScaffold(
+        appBar: CampusAppBar(
+          title: Text(tr(context, 'Сканировать QR', 'Scan QR')),
+          leading: CampusTextAction(
+            icon: Icons.close_rounded,
+            label: tr(context, 'Закрыть', 'Close'),
+            onPressed: _queue.processing ? null : _close,
           ),
-        ],
-      ),
-      body: LayoutBuilder(
-        builder: (context, bounds) => Column(
-          children: [
-            Expanded(
-              child: ClipRect(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    MobileScanner(
-                      controller: _camera,
-                      fit: BoxFit.cover,
-                      onDetect: (capture) {
-                        for (final code in capture.barcodes) {
-                          final raw = code.rawValue;
-                          if (raw == null) continue;
-                          try {
-                            attendanceTokenFromQr(raw);
-                          } on FormatException {
-                            if (_hint == null) {
-                              setState(
-                                () => _hint = tr(
-                                  context,
-                                  'Нужен QR-код посещаемости.',
-                                  'Scan an attendance QR code.',
+          actions: [
+            ValueListenableBuilder<MobileScannerState>(
+              valueListenable: _camera,
+              builder: (context, state, _) {
+                final enabled =
+                    state.isRunning &&
+                    state.torchState != TorchState.unavailable;
+                return ElasticPress(
+                  enabled: enabled,
+                  child: TonalButtonTheme(
+                    size: TonalButtonSize.docked,
+                    child: IconButton(
+                      isSelected: state.torchState == TorchState.on,
+                      icon: const GlyphIcon(AppGlyphs.bolt),
+                      selectedIcon: GlyphIcon(
+                        AppGlyphs.bolt,
+                        fill: 1,
+                        color: context.appearance.accentText,
+                      ),
+                      tooltip: tr(context, 'Фонарик', 'Flashlight'),
+                      onPressed: enabled ? _toggleTorch : null,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        body: LayoutBuilder(
+          builder: (context, bounds) => Padding(
+            padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: ClipRSuperellipse(
+                    borderRadius: AppRadius.xl,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        MobileScanner(
+                          controller: _camera,
+                          fit: BoxFit.cover,
+                          onDetect: _detect,
+                          errorBuilder: (context, _) => ColoredBox(
+                            color: context.appearance.surface,
+                            child: Center(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(20),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    GlyphIcon(
+                                      AppGlyphs.qrCode,
+                                      size: 32,
+                                      color: context.appearance.secondary,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    AaText(
+                                      tr(
+                                        context,
+                                        'Камера недоступна. Проверьте разрешение на использование камеры.',
+                                        'Camera unavailable. Check your camera permission.',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
                                 ),
-                              );
-                            }
-                            continue;
-                          }
-                          if (_hint != null) setState(() => _hint = null);
-                          _tracker.detect(code.corners, capture.size);
-                          unawaited(_queue.accept(raw));
-                          break;
-                        }
-                      },
-                      errorBuilder: (context, _) => ColoredBox(
-                        color: context.appearance.surface,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: AaText(
-                              tr(
-                                context,
-                                'Камера недоступна. Вернитесь и вставьте ссылку.',
-                                'Camera unavailable. Go back and paste the link.',
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    QrTrackingOverlay(
-                      tracker: _tracker,
-                      color: _queue.remaining == 0
-                          ? const Color(0xff73d5ab)
-                          : Colors.white,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: bounds.maxHeight * .42),
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
-                children: [
-                  Semantics(
-                    liveRegion: true,
-                    child: CampusValueTransition(
-                      _queue.remaining == 0
-                          ? tr(context, 'Все отмечены', 'All confirmed')
-                          : trf(
-                              context,
-                              'Осталось {remaining} из {total}',
-                              '{remaining} of {total} remaining',
-                              {
-                                'remaining': _queue.remaining,
-                                'total': widget.people.length,
-                              },
-                            ),
-                      role: AaType.value,
+                        QrTrackingOverlay(
+                          tracker: _tracker,
+                          color: _queue.remaining == 0
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.white,
+                        ),
+                      ],
                     ),
                   ),
-                  if (_queue.processing) const CampusProgress.linear(),
-                  if (_queue.checkingResults)
-                    AaText(
-                      tr(context, 'Проверяем отметки…', 'Checking attendance…'),
-                      role: AaType.caption,
-                      color: context.appearance.secondary,
-                    ),
-                  if (_hint != null)
-                    ServerMessage(message: _hint!, isError: false),
-                  if (_queue.error != null)
-                    ServerMessage(
-                      message: _queue.error is FormatException
-                          ? tr(
-                              context,
-                              'Ответ не подтверждён. Проверьте результаты перед повторной попыткой.',
-                              'The result is uncertain. Check attendance before retrying.',
-                            )
-                          : serverError(context, _queue.error!),
-                    ),
-                  for (final person in widget.people)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AaText(
-                            '${person['label'] ?? person['username'] ?? '—'}',
+                ),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: bounds.maxHeight * .42,
+                  ),
+                  child: DashboardCard(
+                    radius: AppRadius.xl,
+                    padding: EdgeInsets.zero,
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      children: [
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Semantics(
+                            liveRegion: true,
+                            child: CommonChip(
+                              label: _queue.remaining == 0
+                                  ? tr(context, 'Все отмечены', 'All confirmed')
+                                  : trf(
+                                      context,
+                                      'Осталось {remaining} из {total}',
+                                      '{remaining} of {total} remaining',
+                                      {
+                                        'remaining': _queue.remaining,
+                                        'total': widget.people.length,
+                                      },
+                                    ),
+                            ),
                           ),
+                        ),
+                        if (_queue.processing) ...[
+                          const SizedBox(height: 8),
+                          const CampusProgress.linear(),
+                        ],
+                        if (_queue.checkingResults)
                           AaText(
-                            _personStatus(person),
+                            tr(
+                              context,
+                              'Проверяем отметки…',
+                              'Checking attendance…',
+                            ),
                             role: AaType.caption,
                             color: context.appearance.secondary,
                           ),
-                        ],
-                      ),
+                        if (_hint != null)
+                          ServerMessage(message: _hint!, isError: false),
+                        if (_queue.error != null)
+                          ServerMessage(
+                            message: _queue.error is FormatException
+                                ? tr(
+                                    context,
+                                    'Ответ не подтверждён. Проверьте результаты перед повторной попыткой.',
+                                    'The result is uncertain. Check attendance before retrying.',
+                                  )
+                                : serverError(context, _queue.error!),
+                          ),
+                        if (_queue.blocked && _queue.canRetry)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TonalButton(
+                              size: TonalButtonSize.docked,
+                              glyph: AppGlyphs.refresh,
+                              onPressed: _queue.processing
+                                  ? null
+                                  : _queue.retry,
+                              label: tr(context, 'Повторить', 'Retry'),
+                            ),
+                          ),
+                        for (final (index, person) in widget.people.indexed)
+                          CampusListItem(
+                            leading: GlyphIcon(
+                              _queue.results[person['id']]?['state'] ==
+                                      'approved'
+                                  ? AppGlyphs.checkCircle
+                                  : AppGlyphs.clock,
+                              size: 20,
+                              color:
+                                  _queue.results[person['id']]?['state'] ==
+                                      'approved'
+                                  ? context.appearance.accentText
+                                  : context.appearance.secondary,
+                            ),
+                            headline:
+                                '${person['label'] ?? person['username'] ?? '—'}',
+                            supportingText: _personStatus(person),
+                            showDivider: index < widget.people.length - 1,
+                          ),
+                      ],
                     ),
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

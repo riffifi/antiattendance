@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Maps camera coordinates through the same centered BoxFit.cover as the preview.
 List<Offset> projectQrCorners(

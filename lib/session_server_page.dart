@@ -1,9 +1,15 @@
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/chip.dart';
+import 'frontend/flclashx/shape.dart';
+
 import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'server_profile_page.dart';
+import 'server_api.dart';
 
 import 'campus_design.dart';
 import 'l10n.dart';
@@ -20,7 +26,7 @@ class SessionServerPage extends StatefulWidget {
 
 class _SessionServerPageState extends State<SessionServerPage> {
   final _url = TextEditingController();
-  bool _busy = false, _ready = false, _opening = false;
+  bool _busy = false, _ready = false;
   String? _error;
   StreamSubscription<void>? _updates;
   @override
@@ -188,33 +194,6 @@ class _SessionServerPageState extends State<SessionServerPage> {
       ],
     ),
   );
-  Future<void> _openWebsite(SessionServerClient server) async {
-    if (_opening || _busy) return;
-    setState(() {
-      _opening = true;
-      _error = null;
-    });
-    try {
-      final opened = await launchUrl(
-        server.base,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!opened) throw StateError('Could not open website');
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => _error = tr(
-            context,
-            'Не удалось открыть панель.',
-            'Could not open the panel.',
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
-  }
-
   Widget _address(BuildContext context) => CampusTextField(
     controller: _url,
     label: tr(context, 'Адрес сервера', 'Server address'),
@@ -234,152 +213,188 @@ class _SessionServerPageState extends State<SessionServerPage> {
     return PopScope(
       canPop: !_busy,
       child: CampusScaffold(
+        scrollBehind: true,
         appBar: CampusAppBar(
           title: Text(tr(context, 'Сервер сессий', 'Session server')),
         ),
         body: CampusPageBody(
-          child: ListView(
-            padding: AaPageLayout.insets(context).copyWith(
-              left: AaPageLayout.gutter(context, title: true),
-              right: AaPageLayout.gutter(context, title: true),
-            ),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              if (!_ready || _busy) const CampusProgress.compact(),
-              if (server == null) ...[
-                AaText(
-                  tr(
-                    context,
-                    'Подключите общий сервер',
-                    'Connect your shared server',
+          child: TopBarScroll(
+            builder: (inset) => ListView(
+              padding:
+                  inset +
+                  AaPageLayout.insets(context).copyWith(
+                    left: AaPageLayout.gutter(context, title: true),
+                    right: AaPageLayout.gutter(context, title: true),
                   ),
-                  role: AaType.heading,
-                ),
-                const SizedBox(height: 12),
-                AaText(
-                  tr(
-                    context,
-                    'Введите адрес сервера для синхронизации аккаунтов и пропусков.',
-                    'Enter your server address to synchronize accounts and passes.',
-                  ),
-                  color: context.appearance.secondary,
-                ),
-                const SizedBox(height: 24),
-                _address(context),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: CampusButton.filled(
-                    onPressed: !_ready || _busy || _url.text.trim().isEmpty
-                        ? null
-                        : _connect,
-                    child: Text(tr(context, 'Подключить', 'Connect')),
-                  ),
-                ),
-              ] else ...[
-                AaText(
-                  tr(context, 'Сервер настроен', 'Server configured'),
-                  role: AaType.caption,
-                  color: context.appearance.secondary,
-                ),
-                const SizedBox(height: 8),
-                AaText(server.base.authority, role: AaType.heading),
-                const SizedBox(height: 16),
-                _status(context, server),
-                const SizedBox(height: 12),
-                CampusDisclosure(
-                  key: const PageStorageKey('server-connection-settings'),
-                  title: tr(
-                    context,
-                    'Настройки подключения',
-                    'Connection settings',
-                  ),
-                  children: [
-                    _address(context),
-                    const SizedBox(height: 12),
-                    AaText(
-                      tr(
-                        context,
-                        'Ваш AA ID определяет доступные аккаунты и разрешения на пропуска.',
-                        'Your AA ID determines which accounts and pass permissions are available.',
-                      ),
-                      role: AaType.caption,
-                      color: context.appearance.secondary,
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                if (!_ready || _busy) const CampusProgress.compact(),
+                if (server == null) ...[
+                  DashboardCard(
+                    radius: AppRadius.xl,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        CampusButton.text(
-                          onPressed:
-                              !_ready || _busy || _url.text.trim().isEmpty
-                              ? null
-                              : _connect,
-                          child: Text(
-                            tr(
-                              context,
-                              'Проверить и подключить',
-                              'Test and connect',
-                            ),
+                        AaText(
+                          tr(
+                            context,
+                            'Подключите общий сервер',
+                            'Connect your shared server',
                           ),
+                          role: AaType.heading,
                         ),
-                        CampusButton.text(
-                          onPressed: _busy ? null : _disconnect,
-                          child: Text(
-                            tr(
-                              context,
-                              'Отключить сервер',
-                              'Disconnect server',
-                            ),
+                        const SizedBox(height: 12),
+                        AaText(
+                          tr(
+                            context,
+                            'Введите адрес сервера для синхронизации аккаунтов и пропусков.',
+                            'Enter your server address to synchronize accounts and passes.',
                           ),
+                          color: context.appearance.secondary,
                         ),
-                        ValueListenableBuilder<SessionSyncStatus>(
-                          valueListenable: SessionAutoSync.status,
-                          builder: (context, state, _) => CampusCommandBar(
-                            commands: [
-                              CampusCommand(
-                                icon: Icons.sync_rounded,
-                                label: tr(
-                                  context,
-                                  'Синхронизировать сейчас',
-                                  'Sync now',
-                                ),
-                                onPressed: _busy || state.running
-                                    ? null
-                                    : SessionAutoSync.request,
-                              ),
-                              CampusCommand(
-                                icon: Icons.open_in_new_rounded,
-                                label: tr(
-                                  context,
-                                  'Открыть сайт',
-                                  'Open website',
-                                ),
-                                onPressed: _busy || _opening
-                                    ? null
-                                    : () => _openWebsite(server),
-                              ),
-                            ],
+                        const SizedBox(height: 24),
+                        _address(context),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: CampusButton.filled(
+                            onPressed:
+                                !_ready || _busy || _url.text.trim().isEmpty
+                                ? null
+                                : _connect,
+                            child: Text(tr(context, 'Подключить', 'Connect')),
                           ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ],
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: AaText(
-                      _error!,
-                      color: Theme.of(context).colorScheme.error,
+                  ),
+                ] else ...[
+                  DashboardCard(
+                    radius: AppRadius.xl,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CommonChip(
+                          label: tr(
+                            context,
+                            'Сервер настроен',
+                            'Server configured',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        AaText(server.base.authority, role: AaType.heading),
+                        const SizedBox(height: 16),
+                        _status(context, server),
+                      ],
                     ),
                   ),
-                ),
-            ],
+                  const SizedBox(height: 12),
+                  DashboardCard(
+                    child: CampusDisclosure(
+                      key: const PageStorageKey('server-connection-settings'),
+                      title: tr(
+                        context,
+                        'Настройки подключения',
+                        'Connection settings',
+                      ),
+                      children: [
+                        _address(context),
+                        const SizedBox(height: 12),
+                        AaText(
+                          tr(
+                            context,
+                            'Ваш AA ID определяет доступные аккаунты и разрешения на пропуска.',
+                            'Your AA ID determines which accounts and pass permissions are available.',
+                          ),
+                          role: AaType.caption,
+                          color: context.appearance.secondary,
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            CampusButton.text(
+                              onPressed:
+                                  !_ready || _busy || _url.text.trim().isEmpty
+                                  ? null
+                                  : _connect,
+                              child: Text(
+                                tr(
+                                  context,
+                                  'Проверить и подключить',
+                                  'Test and connect',
+                                ),
+                              ),
+                            ),
+                            CampusButton.text(
+                              onPressed: _busy ? null : _disconnect,
+                              child: Text(
+                                tr(
+                                  context,
+                                  'Отключить сервер',
+                                  'Disconnect server',
+                                ),
+                              ),
+                            ),
+                            ValueListenableBuilder<SessionSyncStatus>(
+                              valueListenable: SessionAutoSync.status,
+                              builder: (context, state, _) => CampusCommandBar(
+                                commands: [
+                                  CampusCommand(
+                                    icon: Icons.sync_rounded,
+                                    label: tr(
+                                      context,
+                                      'Синхронизировать сейчас',
+                                      'Sync now',
+                                    ),
+                                    onPressed: _busy || state.running
+                                        ? null
+                                        : SessionAutoSync.request,
+                                  ),
+                                  CampusCommand(
+                                    icon: Icons.person_outline_rounded,
+                                    label: tr(
+                                      context,
+                                      'Мой профиль',
+                                      'My profile',
+                                    ),
+                                    onPressed: _busy
+                                        ? null
+                                        : () => Navigator.of(context)
+                                              .push<void>(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      ServerProfilePage(
+                                                        api: AaServerApi(
+                                                          server,
+                                                        ),
+                                                      ),
+                                                ),
+                                              ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: AaText(
+                        _error!,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

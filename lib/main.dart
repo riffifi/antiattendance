@@ -1,6 +1,4 @@
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'aa_id_page.dart';
 import 'server_workspace.dart';
@@ -15,13 +13,14 @@ import 'campus_design.dart';
 import 'screen_navigation.dart';
 import 'theme_crossfade.dart';
 import 'app_haptics.dart';
-import 'external_links.dart';
+import 'server_login_page.dart';
+import 'aa_id.dart';
 import 'expressive.dart';
 
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'accounts.dart';
@@ -82,6 +81,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
   String? _language;
   late final _alerts = AppAlertCoordinator(language: () => _language ?? 'en');
   AppThemeMode _themeMode = AppThemeMode.light;
+  AppAccent _accent = AppAccent.teal;
 
   @override
   void initState() {
@@ -111,7 +111,12 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
 
   Future<void> _initialize() async {
     try {
-      await Future.wait([_loadLanguage(), _loadAppearance(), _loadFeedback()]);
+      await Future.wait([
+        _loadLanguage(),
+        _loadAppearance(),
+        _loadAccent(),
+        _loadFeedback(),
+      ]);
       unawaited(_updates.check(force: false));
       if (Platform.isAndroid) {
         try {
@@ -236,6 +241,15 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
     AppHaptics.soundsEnabled = enabled;
   }
 
+  Future<void> _loadAccent() async {
+    try {
+      final accent = await _settingsStore.loadAccent();
+      if (mounted) setState(() => _accent = accent);
+    } catch (_) {
+      // Keep the default accent if storage is unavailable.
+    }
+  }
+
   Future<void> _loadAppearance() async {
     var mode = AppThemeMode.light;
     try {
@@ -247,15 +261,12 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      DynamicColorBuilder(builder: (light, dark) => _buildApp(light?.primary));
-
-  Widget _buildApp(Color? systemAccent) => MaterialApp(
+  Widget build(BuildContext context) => MaterialApp(
     title: 'AntiAttendance',
     navigatorKey: _navigatorKey,
     debugShowCheckedModeBanner: false,
     themeAnimationDuration: Duration.zero,
-    theme: AppTheme.build(_themeMode, systemAccent: systemAccent),
+    theme: AppTheme.build(_themeMode, accent: _accent),
     builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -272,7 +283,11 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
             ? Brightness.dark
             : Brightness.light,
       ),
-      child: ThemeCrossfade(mode: _themeMode, child: child!),
+      // The scanner and QR plugins still import the SDK Material library.
+      // ignore: deprecated_member_use
+      child: MaterialUiCompatibilityBridge(
+        child: ThemeCrossfade(mode: _themeMode, child: child!),
+      ),
     ),
     locale: _language == null ? null : Locale(_language!),
     supportedLocales: const [
@@ -307,6 +322,8 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
           );
         },
         themeMode: _themeMode,
+        accent: _accent,
+        onAccentChanged: (accent) => setState(() => _accent = accent),
         onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
         updates: _updates,
       ),
@@ -719,7 +736,7 @@ class _HomePageState extends State<HomePage> {
     _scheduleSummarySync();
   }
 
-  Future<void> _openServerLogin([SavedAccount? account]) async {
+  Future<void> _openServerLogin() async {
     await _nfcPageKey.currentState?.deactivateQueue();
     if (!mounted) return;
     await ServerSessions.initialize();
@@ -730,15 +747,14 @@ class _HomePageState extends State<HomePage> {
         MaterialPageRoute(builder: (_) => const SessionServerPage()),
       );
     } else {
-      final id = account == null ? null : serverAccountId(account.cookie);
-      if (!await openWebPage(
-            server.base.resolve(id == null ? '/login' : '/u/$id'),
-          ) &&
-          mounted) {
-        _message(
-          tr(context, 'Не удалось открыть ссылку.', 'Could not open the link.'),
-        );
-      }
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ServerLoginPage(
+            address: server.base.toString(),
+            expectedUserId: AaId.session?.userId,
+          ),
+        ),
+      );
     }
     if (mounted) await _load(preserveSelection: true);
   }
@@ -943,7 +959,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _login({SavedAccount? replace}) async {
     if (_busy) return;
     if (!widget.legacyMode) {
-      await _openServerLogin(replace);
+      await _openServerLogin();
       return;
     }
     if (replace != null && serverAccountId(replace.cookie) != null) {

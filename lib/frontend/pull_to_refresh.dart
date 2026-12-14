@@ -2,10 +2,13 @@ import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_haptics.dart';
 import '../l10n.dart';
+import 'flclashx/frosted_surface.dart';
+import 'flclashx/loading.dart';
+import 'flclashx/shape.dart';
 
 /// Flutter owns the gesture and refresh lifecycle; AA supplies the indicator.
 class CampusRefresh extends StatefulWidget {
@@ -22,7 +25,6 @@ class CampusRefresh extends StatefulWidget {
 
 class _CampusRefreshState extends State<CampusRefresh> {
   RefreshIndicatorStatus? _status;
-  double _pull = 0;
   Timer? _hide;
 
   void _changed(RefreshIndicatorStatus? status) {
@@ -31,12 +33,7 @@ class _CampusRefreshState extends State<CampusRefresh> {
     if (status == RefreshIndicatorStatus.armed && _status != status) {
       AppHaptics.selection();
     }
-    setState(() {
-      _status = status;
-      if (status == null || status == RefreshIndicatorStatus.canceled) {
-        _pull = 0;
-      }
-    });
+    setState(() => _status = status);
     if (status == RefreshIndicatorStatus.done ||
         status == RefreshIndicatorStatus.canceled) {
       _hide = Timer(
@@ -60,21 +57,6 @@ class _CampusRefreshState extends State<CampusRefresh> {
     super.dispose();
   }
 
-  bool _dragged(ScrollNotification event) {
-    if (event.depth != 0 ||
-        event.metrics.axis != Axis.vertical ||
-        _status != RefreshIndicatorStatus.drag) {
-      return false;
-    }
-    final overscroll = event.metrics.minScrollExtent - event.metrics.pixels;
-    if (overscroll > 0) {
-      setState(() => _pull = overscroll);
-    } else if (event is OverscrollNotification && event.overscroll < 0) {
-      setState(() => _pull -= event.overscroll);
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = context.appearance;
@@ -83,16 +65,7 @@ class _CampusRefreshState extends State<CampusRefresh> {
         _status == RefreshIndicatorStatus.refresh ||
         _status == RefreshIndicatorStatus.snap ||
         _status == RefreshIndicatorStatus.done;
-    final visible =
-        armed || refreshing || _status == RefreshIndicatorStatus.drag;
-    final factor =
-        armed ||
-            (_status == RefreshIndicatorStatus.refresh ||
-                _status == RefreshIndicatorStatus.snap)
-        ? 1.0
-        : _status == RefreshIndicatorStatus.drag
-        ? (_pull / 120).clamp(0.0, .85)
-        : 0.0;
+    final visible = armed || refreshing;
     final label = refreshing
         ? tr(context, 'Обновляем…', 'Refreshing…')
         : armed
@@ -103,85 +76,51 @@ class _CampusRefreshState extends State<CampusRefresh> {
         : t.duration(context, 140);
     return Stack(
       children: [
-        NotificationListener<ScrollNotification>(
-          onNotification: _dragged,
-          child: RefreshIndicator.noSpinner(
-            onRefresh: _refresh,
-            onStatusChange: _changed,
-            semanticsLabel: tr(context, 'Обновить', 'Refresh'),
-            elevation: 0,
-            child: widget.child,
-          ),
+        RefreshIndicator.noSpinner(
+          onRefresh: _refresh,
+          onStatusChange: _changed,
+          semanticsLabel: tr(context, 'Обновить', 'Refresh'),
+          elevation: 0,
+          child: widget.child,
         ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              excluding: !visible,
-              child: Semantics(
-                liveRegion: true,
-                label: label,
-                child: ExcludeSemantics(
-                  child: ClipRect(
-                    child: AnimatedAlign(
-                      alignment: Alignment.topCenter,
-                      heightFactor: factor,
-                      duration: _status == RefreshIndicatorStatus.drag
-                          ? Duration.zero
-                          : duration,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: t.background,
-                          border: Border(bottom: BorderSide(color: t.line)),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                children: [
-                                  Opacity(
-                                    opacity: refreshing ? 0 : 1,
-                                    child: AnimatedRotation(
-                                      turns: armed ? .5 : 0,
-                                      duration: duration,
-                                      child: Icon(
-                                        Icons.arrow_downward_rounded,
-                                        size: 16,
-                                        color: t.accent,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: AaText(
-                                      label,
-                                      role: AaType.caption,
-                                      color: t.foreground,
-                                    ),
-                                  ),
-                                ],
+        if (visible)
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            left: 16,
+            right: 16,
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Semantics(
+                  liveRegion: true,
+                  label: label,
+                  excludeSemantics: true,
+                  child: FrostedSurface(
+                    color: t.surface,
+                    radius: AppRadius.full,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (refreshing)
+                            CommonCircleLoading(size: 24, color: t.accentText)
+                          else
+                            AnimatedRotation(
+                              turns: armed ? .5 : 0,
+                              duration: duration,
+                              child: Icon(
+                                Icons.arrow_downward_rounded,
+                                size: 24,
+                                color: t.accentText,
                               ),
-                              const SizedBox(height: 4),
-                              if (_status == RefreshIndicatorStatus.refresh)
-                                SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    value:
-                                        MediaQuery.disableAnimationsOf(context)
-                                        ? .65
-                                        : null,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              else
-                                const SizedBox(height: 16),
-                            ],
-                          ),
-                        ),
+                            ),
+                          const SizedBox(width: 8),
+                          Flexible(child: AaText(label, role: AaType.caption)),
+                        ],
                       ),
                     ),
                   ),
@@ -189,7 +128,6 @@ class _CampusRefreshState extends State<CampusRefresh> {
               ),
             ),
           ),
-        ),
       ],
     );
   }

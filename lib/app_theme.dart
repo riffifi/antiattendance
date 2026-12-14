@@ -1,9 +1,31 @@
 import 'package:antiattendance/frontend/typography.dart';
+
+import 'frontend/flclashx/color.dart';
+import 'frontend/flclashx/cursor.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
+import 'frontend/flclashx/page_transition.dart';
+import 'frontend/flclashx/shape.dart';
+import 'frontend/flclashx/surface.dart';
+import 'frontend/flclashx/typography.dart';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 enum AppThemeMode { light, dark, amoled }
+
+enum AppAccent {
+  teal(Color(0xff00aba9)),
+  blue(Color(0xff648dff)),
+  violet(Color(0xffaa83f6)),
+  amber(Color(0xffe6a824)),
+  rose(Color(0xffe67b99)),
+  green(Color(0xff65aa62));
+
+  const AppAccent(this.color);
+  final Color color;
+}
 
 abstract final class AppColors {
   static const paper = Colors.white;
@@ -74,123 +96,133 @@ extension AppPaletteContext on BuildContext {
 abstract final class AppTheme {
   static ThemeData get light => build(AppThemeMode.light);
 
-  static final _cache = <(AppThemeMode, TargetPlatform), ThemeData>{};
+  static final _cache =
+      <(AppThemeMode, AppAccent, TargetPlatform), ThemeData>{};
 
-  static ThemeData build(AppThemeMode mode, {Color? systemAccent}) =>
-      systemAccent != null
-      ? _build(mode, systemAccent)
-      : _cache.putIfAbsent((mode, defaultTargetPlatform), () => _build(mode));
+  static ThemeData build(
+    AppThemeMode mode, {
+    AppAccent accent = AppAccent.teal,
+  }) => _cache.putIfAbsent((
+    mode,
+    accent,
+    defaultTargetPlatform,
+  ), () => _build(mode, accent.color));
 
-  static ThemeData _build(AppThemeMode mode, [Color? systemAccent]) {
+  static ThemeData _build(AppThemeMode mode, Color accent) {
     final brightness = mode == AppThemeMode.light
         ? Brightness.light
         : Brightness.dark;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: systemAccent ?? const Color(0xff455be0),
-      brightness: brightness,
-    );
-    final colors = mode == AppThemeMode.amoled
-        ? scheme.copyWith(
-            surface: Colors.black,
-            surfaceContainerLowest: Colors.black,
-          )
-        : scheme;
+    final colors = seededColorScheme(seedColor: accent, brightness: brightness)
+        .toPureBlack(mode == AppThemeMode.amoled)
+        .copyWith(
+          primary: accent,
+          onPrimary: Colors.black,
+          surfaceTint: accent,
+        );
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: colors,
-      fontFamily: 'Geist',
-    );
-    return base.copyWith(
-      colorScheme: colors,
-      scaffoldBackgroundColor: colors.surface,
-      inputDecorationTheme: InputDecorationThemeData(
-        filled: true,
-        fillColor: WidgetStateColor.resolveWith(
-          (states) => states.contains(WidgetState.disabled)
-              ? colors.surfaceContainerLow
-              : colors.surfaceContainerHigh,
-        ),
-        hintStyle: TextStyle(color: colors.onSurfaceVariant),
-        errorStyle: TextStyle(color: colors.error),
-        prefixIconColor: colors.onSurfaceVariant,
-        suffixIconColor: colors.onSurfaceVariant,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colors.primary, width: 2),
-        ),
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const SharedXTransitionsBuilder(),
+        },
       ),
-      textTheme: base.textTheme.copyWith(
-        headlineLarge: AaType.title.style(color: colors.onSurface),
-        headlineMedium: AaType.heading.style(color: colors.onSurface),
-        headlineSmall: AaType.heading.style(color: colors.onSurface),
-        titleLarge: AaType.heading.style(color: colors.onSurface),
-        titleMedium: AaType.value.style(color: colors.onSurface),
-        titleSmall: AaType.body.style(color: colors.onSurface),
-        bodyLarge: AaType.body
-            .style(color: colors.onSurface)
-            .copyWith(fontSize: 16),
-        bodyMedium: AaType.body.style(color: colors.onSurface),
-        bodySmall: AaType.caption.style(color: colors.onSurfaceVariant),
-        labelLarge: AaType.label.style(color: colors.onSurface),
-        labelMedium: AaType.label.style(color: colors.onSurfaceVariant),
-        labelSmall: AaType.caption.style(color: colors.onSurfaceVariant),
-      ),
-      appBarTheme: AppBarTheme(
-        toolbarHeight: 64,
-        titleSpacing: 24,
-        backgroundColor: colors.surface,
-        foregroundColor: colors.onSurface,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        titleTextStyle: AaType.heading.style(color: colors.onSurface),
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: mode == AppThemeMode.light
-              ? Brightness.dark
-              : Brightness.light,
-          statusBarBrightness: mode == AppThemeMode.light
-              ? Brightness.light
-              : Brightness.dark,
-        ),
-      ),
-      iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          foregroundColor: colors.onSurfaceVariant,
-        ),
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colors.surfaceContainerHigh,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-      ),
-      dividerTheme: DividerThemeData(
-        color: colors.outlineVariant,
-        thickness: .5,
-        space: .5,
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: colors.surfaceContainerHigh,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: colors.surfaceContainerHigh,
-        contentTextStyle: AaType.body.style(color: colors.onSurface),
-        elevation: 0,
-        behavior: SnackBarBehavior.fixed,
-        shape: Border(top: BorderSide(color: colors.outlineVariant)),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) =>
+            GlyphIcon(AppGlyphs.backFor(Theme.of(context).platform)),
+        closeButtonIconBuilder: (_) => const GlyphIcon(AppGlyphs.close),
       ),
     );
+    return base
+        .copyWith(
+          colorScheme: colors,
+          scaffoldBackgroundColor: colors.surface,
+          inputDecorationTheme: InputDecorationThemeData(
+            filled: true,
+            fillColor: WidgetStateColor.resolveWith(
+              (states) => states.contains(WidgetState.disabled)
+                  ? colors.surfaceContainerLow
+                  : colors.surfaceContainerHigh,
+            ),
+            hintStyle: TextStyle(color: colors.onSurfaceVariant),
+            errorStyle: TextStyle(color: colors.error),
+            prefixIconColor: colors.onSurfaceVariant,
+            suffixIconColor: colors.onSurfaceVariant,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(color: colors.primary, width: 2),
+            ),
+          ),
+          appBarTheme: AppBarTheme(
+            toolbarHeight: 64,
+            titleSpacing: 24,
+            backgroundColor: colors.surface,
+            foregroundColor: colors.onSurface,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            surfaceTintColor: Colors.transparent,
+            centerTitle: false,
+            titleTextStyle: AaType.heading.style(color: colors.onSurface),
+            systemOverlayStyle: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: mode == AppThemeMode.light
+                  ? Brightness.dark
+                  : Brightness.light,
+              statusBarBrightness: mode == AppThemeMode.light
+                  ? Brightness.light
+                  : Brightness.dark,
+            ),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+              foregroundColor: brightness == Brightness.light
+                  ? colors.onPrimaryContainer
+                  : colors.primary,
+            ),
+          ),
+          iconButtonTheme: IconButtonThemeData(
+            style: IconButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: colors.onSurfaceVariant,
+            ),
+          ),
+          bottomSheetTheme: BottomSheetThemeData(
+            backgroundColor: colors.surfaceContainerHigh,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            showDragHandle: true,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+          ),
+          dividerTheme: DividerThemeData(
+            color: colors.outlineVariant,
+            thickness: .5,
+            space: .5,
+          ),
+          dialogTheme: DialogThemeData(
+            backgroundColor: colors.surfaceContainerHigh,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
+          ),
+          snackBarTheme: SnackBarThemeData(
+            backgroundColor: colors.surfaceContainerHigh,
+            contentTextStyle: AaType.body.style(color: colors.onSurface),
+            elevation: 0,
+            behavior: SnackBarBehavior.fixed,
+            shape: Border(top: BorderSide(color: colors.outlineVariant)),
+          ),
+        )
+        .withAppShapes
+        .withAppSurfaces
+        .withAppTypography
+        .withPointerCursor;
   }
 }

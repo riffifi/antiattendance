@@ -1,7 +1,7 @@
 import 'app_haptics.dart';
 
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'aa_id.dart';
 import 'aa_id_page.dart';
@@ -9,12 +9,16 @@ import 'frontend/command_bar.dart';
 import 'server_login_page.dart';
 import 'campus_design.dart';
 import 'frontend/page_layout.dart';
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/chip.dart';
+import 'frontend/flclashx/shape.dart';
 import 'l10n.dart';
 import 'server_api.dart';
 import 'server_workspace.dart' show ServerMessage, serverError;
 
 class ServerProfilePage extends StatefulWidget {
-  const ServerProfilePage({super.key, required this.api});
+  const ServerProfilePage({super.key, required this.api, this.active = true});
+  final bool active;
   final AaServerApi api;
   @override
   State<ServerProfilePage> createState() => _ServerProfilePageState();
@@ -177,13 +181,13 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
             ),
           ),
           actions: [
-            TextButton(
+            CampusButton.text(
               onPressed: () => Navigator.pop(context),
               child: Text(
                 tr(context, 'Продолжить редактирование', 'Keep editing'),
               ),
             ),
-            FilledButton(
+            CampusButton.filled(
               onPressed: () => Navigator.pop(context, discard),
               child: Text(discard),
             ),
@@ -234,11 +238,12 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
             .map((v) => v.characters.first.toUpperCase())
             .join();
     return PopScope(
-      canPop: !_busy && !_hasEdits,
+      canPop: !widget.active || (!_busy && !_hasEdits),
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) _confirmLeave();
+        if (!popped && widget.active) _confirmLeave();
       },
       child: CampusScaffold(
+        scrollBehind: true,
         appBar: CampusAppBar(
           title: Text(tr(context, 'Мой профиль', 'My profile')),
           actions: [
@@ -255,142 +260,165 @@ class _ServerProfilePageState extends State<ServerProfilePage> {
             ),
           ],
         ),
-        body: ListView(
-          padding: AaPageLayout.insets(context),
-          children: [
-            if (_loading)
-              const CampusProgress.compact()
-            else if (_loaded) ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    color: context.appearance.surface,
-                    alignment: Alignment.center,
-                    child: ExcludeSemantics(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: AaText(initials, role: AaType.heading),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AaText(displayName, role: AaType.heading),
-                        if (_savedUsername.isNotEmpty && _savedName.isNotEmpty)
-                          AaText(
-                            '@$_savedUsername',
-                            color: context.appearance.secondary,
+        body: TopBarScroll(
+          builder: (inset) => ListView(
+            padding: inset + AaPageLayout.insets(context),
+            children: [
+              if (_loading)
+                const CampusProgress.compact()
+              else if (_loaded) ...[
+                DashboardCard(
+                  radius: AppRadius.xl,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: ShapeDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          shape: AppShape.lg,
+                        ),
+                        alignment: Alignment.center,
+                        child: ExcludeSemantics(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: AaText(initials, role: AaType.heading),
                           ),
-                        if (_group?.isNotEmpty == true)
-                          AaText(
-                            _group!,
-                            role: AaType.caption,
-                            color: context.appearance.secondary,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              CampusListItem(
-                headline: 'MIREA',
-                supportingText: _connected
-                    ? tr(
-                        context,
-                        'Привязан к аккаунту МИРЭА',
-                        'Bound to a MIREA account',
-                      )
-                    : tr(context, 'Нужен повторный вход', 'Sign-in needed'),
-                trailing: _connected
-                    ? null
-                    : CampusButton.text(
-                        onPressed: _busy || _routeOpen
-                            ? null
-                            : () => _openPage(
-                                ServerLoginPage(address: AaId.url),
-                                reload: true,
-                              ),
-                        child: Text(
-                          tr(context, 'Войти снова', 'Sign in again'),
                         ),
                       ),
-              ),
-              CampusDisclosure(
-                key: const PageStorageKey('profile-editor'),
-                title: tr(context, 'Имя и username', 'Name and username'),
-                children: [
-                  if (_hasAccount)
-                    CampusTextField(
-                      controller: _name,
-                      label: tr(context, 'Имя', 'Name'),
-                      maxLength: 60,
-                      enabled: !_busy,
-                      error: _nameError,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (_) => setState(() {
-                        _nameError = null;
-                        _error = null;
-                      }),
-                    ),
-                  const SizedBox(height: 16),
-                  CampusTextField(
-                    controller: _username,
-                    label: 'Username',
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    maxLength: 24,
-                    enabled: !_busy,
-                    error: _usernameError,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _save(),
-                    onChanged: (_) => setState(() {
-                      _usernameError = null;
-                      _error = null;
-                    }),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AaText(displayName, role: AaType.heading),
+                            if (_savedUsername.isNotEmpty &&
+                                _savedName.isNotEmpty)
+                              AaText(
+                                '@$_savedUsername',
+                                color: context.appearance.secondary,
+                              ),
+                            if (_group?.isNotEmpty == true)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: CommonChip(label: _group!),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  AaText(
-                    tr(
+                ),
+                const SizedBox(height: 24),
+                DashboardCard(
+                  padding: EdgeInsets.zero,
+                  child: CampusListItem(
+                    headline: 'MIREA',
+                    showDivider: false,
+                    supportingText: _connected
+                        ? tr(
+                            context,
+                            'Привязан к аккаунту МИРЭА',
+                            'Bound to a MIREA account',
+                          )
+                        : tr(context, 'Нужен повторный вход', 'Sign-in needed'),
+                    actions: _connected
+                        ? null
+                        : CampusButton.text(
+                            onPressed: _busy || _routeOpen
+                                ? null
+                                : () => _openPage(
+                                    ServerLoginPage(
+                                      address: AaId.url,
+                                      expectedUserId: AaId.session?.userId,
+                                    ),
+                                    reload: true,
+                                  ),
+                            child: Text(
+                              tr(context, 'Войти снова', 'Sign in again'),
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DashboardCard(
+                  child: CampusDisclosure(
+                    key: const PageStorageKey('profile-editor'),
+                    title: tr(context, 'Имя и username', 'Name and username'),
+                    children: [
+                      if (_hasAccount)
+                        CampusTextField(
+                          controller: _name,
+                          label: tr(context, 'Имя', 'Name'),
+                          maxLength: 60,
+                          enabled: !_busy,
+                          error: _nameError,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) => setState(() {
+                            _nameError = null;
+                            _error = null;
+                          }),
+                        ),
+                      const SizedBox(height: 16),
+                      CampusTextField(
+                        controller: _username,
+                        label: 'Username',
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        maxLength: 24,
+                        enabled: !_busy,
+                        error: _usernameError,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _save(),
+                        onChanged: (_) => setState(() {
+                          _usernameError = null;
+                          _error = null;
+                        }),
+                      ),
+                      const SizedBox(height: 8),
+                      AaText(
+                        tr(
+                          context,
+                          'По этому username друзья смогут найти вас.',
+                          'Friends can find you by this username.',
+                        ),
+                        role: AaType.caption,
+                        color: context.appearance.secondary,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DashboardCard(
+                  padding: EdgeInsets.zero,
+                  child: CampusListItem(
+                    headline: tr(context, 'Устройства', 'Devices'),
+                    navigation: true,
+                    showDivider: false,
+                    supportingText: tr(
                       context,
-                      'По этому username друзья смогут найти вас.',
-                      'Friends can find you by this username.',
+                      'Ваш аккаунт, устройства и выход',
+                      'Your account, devices and sign-out',
                     ),
-                    role: AaType.caption,
-                    color: context.appearance.secondary,
+                    onTap: _busy || _routeOpen
+                        ? null
+                        : () => _openPage(const AaIdAccountPage()),
                   ),
-                  const SizedBox(height: 16),
-                ],
-              ),
-              CampusListItem(
-                headline: tr(context, 'Устройства', 'Devices'),
-                navigation: true,
-                supportingText: tr(
-                  context,
-                  'Ваш аккаунт, устройства и выход',
-                  'Your account, devices and sign-out',
                 ),
-                onTap: _busy || _routeOpen
-                    ? null
-                    : () => _openPage(const AaIdAccountPage()),
-              ),
+              ],
+              if (_busy) const CampusProgress.compact(),
+              if (_error != null) ...[
+                ServerMessage(message: _error!),
+                if (!_loading && !_loaded)
+                  CampusButton.text(
+                    onPressed: _load,
+                    child: Text(tr(context, 'Повторить', 'Retry')),
+                  ),
+              ],
             ],
-            if (_busy) const CampusProgress.compact(),
-            if (_error != null) ...[
-              ServerMessage(message: _error!),
-              if (!_loading && !_loaded)
-                CampusButton.text(
-                  onPressed: _load,
-                  child: Text(tr(context, 'Повторить', 'Retry')),
-                ),
-            ],
-          ],
+          ),
         ),
       ),
     );

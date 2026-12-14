@@ -4,14 +4,22 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'aa_id.dart';
 import 'campus_design.dart';
 import 'frontend/page_layout.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+
+import 'frontend/flclashx/button.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/frosted_surface.dart';
+import 'frontend/flclashx/shape.dart';
 import 'l10n.dart';
 import 'login_qr.dart';
-import 'external_links.dart';
+
+import 'package:qr_flutter/qr_flutter.dart';
 
 /// The server owns the browser and university credentials. This screen only
 /// holds a short-lived login capability and claims AA ID tokens once.
@@ -20,11 +28,9 @@ class ServerLoginPage extends StatefulWidget {
     super.key,
     required this.address,
     this.expectedUserId,
-    this.browserOpener,
   });
   final String address;
   final String? expectedUserId;
-  final UrlOpener? browserOpener;
   @override
   State<ServerLoginPage> createState() => _ServerLoginPageState();
 }
@@ -89,18 +95,22 @@ class _ServerLoginPageState extends State<ServerLoginPage>
     try {
       final state = await _api.loginState(_id!, _token!);
       if (!mounted || generation != _generation) return;
-      final status = state['status'] as String? ?? 'waiting';
+      final url = mireaLoginQr(state['qr']);
+      final status =
+          state['status'] == 'login' && state['qr'] != null && url == null
+          ? 'failed'
+          : state['status'] as String? ?? 'waiting';
       final png = state['qr_png'];
       Uint8List? qr;
-      if (png is String &&
+      if (state['qr'] == null &&
+          png is String &&
           png.startsWith('data:image/png;base64,') &&
           png.length < 2 * 1024 * 1024) {
         qr = base64Decode(png.substring('data:image/png;base64,'.length));
       }
       setState(() {
         _status = status;
-        _qr = qr ?? _qr;
-        final url = mireaLoginQr(state['qr']);
+        _qr = status == 'login' && state['qr'] == null ? qr ?? _qr : null;
         _loginUri = status == 'login' && url != null ? Uri.parse(url) : null;
         _error = null;
       });
@@ -201,100 +211,126 @@ class _ServerLoginPageState extends State<ServerLoginPage>
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
     appBar: CampusAppBar(title: Text(tr(context, 'Вход', 'Sign in'))),
     body: CampusPageBody(
-      child: ListView(
-        padding: AaPageLayout.insets(context),
-        children: [
-          AaText(
-            tr(
-              context,
-              'Подтвердите вход через МИРЭА',
-              'Approve sign-in with MIREA',
+      child: TopBarScroll(
+        builder: (inset) => ListView(
+          padding: inset + AaPageLayout.insets(context),
+          children: [
+            AaText(
+              tr(
+                context,
+                'Подтвердите вход через МИРЭА',
+                'Approve sign-in with MIREA',
+              ),
+              role: AaType.heading,
+              textAlign: TextAlign.center,
             ),
-            role: AaType.heading,
-          ),
-          const SizedBox(height: 12),
-          AaText(
-            tr(
-              context,
-              'Отсканируйте QR-код и подтвердите вход. Сервер завершит подключение автоматически.',
-              'Scan the QR code and approve sign-in. The server will finish connecting automatically.',
+            const SizedBox(height: 12),
+            AaText(
+              tr(
+                context,
+                'Отсканируйте QR-код или откройте его в браузере и подтвердите вход.',
+                'Scan the QR code or open it in your browser and approve sign-in.',
+              ),
+              textAlign: TextAlign.center,
             ),
-          ),
-          const SizedBox(height: 24),
-          if (_loginUri != null && !_claiming)
-            CampusButton.text(
-              onPressed: () async {
-                final uri = _loginUri;
-                if (uri == null) return;
-                final opened = await openWebPage(
-                  uri,
-                  opener: widget.browserOpener,
-                );
-                if (!opened && context.mounted) {
-                  CampusNotice.show(
-                    context,
-                    message: tr(
-                      context,
-                      'Не удалось открыть браузер.',
-                      'Could not open the browser.',
-                    ),
-                  );
-                }
-              },
-              child: Text(tr(context, 'Открыть в браузере', 'Open in browser')),
-            ),
-          if (_qr != null && !_claiming && _status != 'finishing')
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 300),
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: ColoredBox(
-                    color: Colors.white,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Image.memory(
-                        _qr!,
-                        gaplessPlayback: true,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) =>
-                            const Center(child: Icon(Icons.broken_image)),
+            const SizedBox(height: 24),
+            if ((_qr != null || _loginUri != null) &&
+                !_claiming &&
+                _status != 'finishing')
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 300),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: FrostedSurface(
+                      color: Colors.white,
+                      radius: AppRadius.xl,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: _loginUri != null
+                            ? QrImageView(
+                                data: _loginUri.toString(),
+                                backgroundColor: Colors.white,
+                              )
+                            : Image.memory(
+                                _qr!,
+                                gaplessPlayback: true,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => const Center(
+                                  child: Icon(Icons.broken_image),
+                                ),
+                              ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          if ((_qr == null || _claiming || _status == 'finishing') &&
-              _status != 'unlinked' &&
-              _error == null) ...[
-            const Center(child: CampusProgress.compact()),
-            const SizedBox(height: 16),
-            AaText(
-              tr(
-                context,
-                'Завершаем вход на сервере…',
-                'Completing sign-in on the server…',
+            if (_loginUri case final uri?) ...[
+              const SizedBox(height: 16),
+              TonalButton(
+                size: TonalButtonSize.docked,
+                glyph: AppGlyphs.openExternal,
+                label: tr(context, 'Открыть в браузере', 'Open in browser'),
+                onPressed: () async {
+                  try {
+                    if (uri == _loginUri &&
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        )) {
+                      return;
+                    }
+                  } catch (_) {}
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          tr(
+                            context,
+                            'Не удалось открыть браузер.',
+                            'Could not open the browser.',
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                },
               ),
-            ),
+            ],
+            if (((_qr == null && _loginUri == null) ||
+                    _claiming ||
+                    _status == 'finishing') &&
+                _status != 'unlinked' &&
+                _error == null) ...[
+              const Center(child: CampusProgress.compact()),
+              const SizedBox(height: 16),
+              AaText(
+                tr(
+                  context,
+                  'Завершаем вход на сервере…',
+                  'Completing sign-in on the server…',
+                ),
+              ),
+            ],
+            if (_status == 'unlinked')
+              CampusButton.text(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(tr(context, 'Продолжить', 'Continue')),
+              ),
+            if (_error != null) ...[
+              const SizedBox(height: 20),
+              AaText(_error!, color: context.appearance.danger),
+              const SizedBox(height: 12),
+              CampusButton.filled(
+                onPressed: _polling ? null : _start,
+                child: Text(tr(context, 'Новый код', 'New code')),
+              ),
+            ],
           ],
-          if (_status == 'unlinked')
-            CampusButton.text(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(tr(context, 'Продолжить', 'Continue')),
-            ),
-          if (_error != null) ...[
-            const SizedBox(height: 20),
-            AaText(_error!, color: context.appearance.danger),
-            const SizedBox(height: 12),
-            CampusButton.filled(
-              onPressed: _polling ? null : _start,
-              child: Text(tr(context, 'Новый код', 'New code')),
-            ),
-          ],
-        ],
+        ),
       ),
     ),
   );

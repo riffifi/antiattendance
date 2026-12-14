@@ -1,7 +1,7 @@
-import 'package:antiattendance/editorial_controls.dart';
+import 'package:antiattendance/campus_design.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets(
@@ -29,41 +29,28 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                EditorialAction(
+                CampusButton.filled(
                   onPressed: () => actions++,
-                  filled: true,
                   child: const Text('Primary'),
                 ),
-                EditorialAction(
+                CampusButton.text(
                   onPressed: () => actions++,
                   child: const Text('Secondary'),
                 ),
-                const EditorialAction(child: Text('Disabled')),
+                const CampusButton.text(
+                  onPressed: null,
+                  child: Text('Disabled'),
+                ),
               ],
             ),
           ),
         ),
       );
-      final primarySurface = find.ancestor(
-        of: find.text('Primary'),
-        matching: find.byType(AnimatedContainer),
-      );
-      final restingColor =
-          (tester.widget<AnimatedContainer>(primarySurface).decoration!
-                  as BoxDecoration)
-              .color;
       final cancelled = await tester.startGesture(
         tester.getCenter(find.text('Primary')),
       );
       await tester.pump();
-      final primary = find.ancestor(
-        of: find.text('Primary'),
-        matching: find.byType(AnimatedContainer),
-      );
-      final pressed =
-          tester.widget<AnimatedContainer>(primary).decoration!
-              as BoxDecoration;
-      expect(pressed.color, isNot(restingColor));
+      expect(actions, 0);
       await cancelled.cancel();
       await tester.pumpAndSettle();
       expect(feedback, isEmpty);

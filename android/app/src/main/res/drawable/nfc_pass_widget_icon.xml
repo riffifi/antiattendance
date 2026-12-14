@@ -2,5 +2,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
     <path android:fillColor="@color/shortcut_foreground"
-        android:pathData="M20,2H4C2.9,2 2,2.9 2,4V20C2,21.1 2.9,22 4,22H20C21.1,22 22,21.1 22,20V4C22,2.9 21.1,2 20,2ZM20,20H4V4H20V20ZM18,6H13C11.9,6 11,6.9 11,8V16H13V8H16V16H14V18H18V6ZM10,6H6V18H9V16H8V8H10V6Z" />
+        android:pathData="M3.6,12a1.4,1.4 0,1 0,2.8 0a1.4,1.4 0,1 0,-2.8 0" />
+    <path android:strokeColor="@color/shortcut_foreground"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M8.54,8.46a5,5 0,0 1,0 7.08 M11.72,5.28a9.5,9.5 0,0 1,0 13.44 M14.9,2.1a14,14 0,0 1,0 19.8" />
 </vector>

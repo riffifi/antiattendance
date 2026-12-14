@@ -21,6 +21,7 @@ class StudySummaryJob : JobService() {
         loader.startInitialization(applicationContext)
         loader.ensureInitializationComplete(applicationContext, null)
         val worker = FlutterEngine(applicationContext)
+        worker.plugins.add(SessionRotation())
         engine = worker
         MethodChannel(worker.dartExecutor.binaryMessenger, "antiattendance/study_summary")
             .setMethodCallHandler { call, result ->

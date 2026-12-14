@@ -1,6 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../expressive.dart';
+import 'flclashx/icons/app_glyphs.dart';
+import 'flclashx/icons/glyph_icon.dart';
+import 'flclashx/popup.dart';
+import 'flclashx/surface.dart';
+import 'flclashx/segmented_control.dart';
 
 class AaPressable extends StatelessWidget {
   const AaPressable({
@@ -81,22 +85,14 @@ class AaSegments<T> extends StatelessWidget {
   final ValueChanged<T>? onChanged;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 4,
-    children: [
-      for (final option in options)
-        ChoiceChip(
-          label: Text(labelFor(option)),
-          selected: option == value,
-          onSelected: onChanged == null
-              ? null
-              : (selected) {
-                  if (selected && value != option) onChanged!(option);
-                },
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    if (options.isEmpty) return const SizedBox.shrink();
+    return SegmentedControl<T>(
+      segments: [for (final option in options) (option, labelFor(option))],
+      value: value,
+      onChanged: onChanged,
+    );
+  }
 }
 
 class AaPicker extends StatelessWidget {
@@ -113,27 +109,48 @@ class AaPicker extends StatelessWidget {
   final ValueChanged<int>? onChanged;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: onChanged == null || options.isEmpty
-        ? null
-        : () async {
-            final result = await showChoicePage<int>(
-              context,
-              title: label,
-              options: [
-                for (final (index, option) in options.indexed)
-                  ChoiceOption(
-                    value: index,
-                    label: option,
-                    selected: index == selected,
-                  ),
-              ],
-            );
-            if (context.mounted && result != null) onChanged!(result);
-          },
-    icon: const Icon(Icons.expand_more_rounded),
-    label: Text(
-      selected >= 0 && selected < options.length ? options[selected] : label,
+  Widget build(BuildContext context) => CommonPopupBox(
+    placement: PopupPlacement.overAnchorStart,
+    targetBuilder: (open) => FilledButton.tonal(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        backgroundColor: context.raisedSurfaceLevel.colorOf(
+          Theme.of(context).colorScheme,
+        ),
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+      ),
+      onPressed: onChanged == null || options.isEmpty ? null : open,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              selected >= 0 && selected < options.length
+                  ? options[selected]
+                  : label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          const GlyphIcon(AppGlyphs.chevronDown, size: 20),
+        ],
+      ),
+    ),
+    popupBuilder: (_) => CommonPopupMenu(
+      items: [
+        for (final (index, option) in options.indexed)
+          CommonPopupMenuItem(
+            label: option,
+            checked: index == selected,
+            onPressed: onChanged == null
+                ? null
+                : () {
+                    if (context.mounted && index != selected) onChanged!(index);
+                  },
+          ),
+      ],
     ),
   );
 }

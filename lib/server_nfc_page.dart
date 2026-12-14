@@ -1,9 +1,16 @@
+import 'quick_pass.dart';
+import 'frontend/campus_glyphs.dart';
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
+import 'frontend/flclashx/navigation_dock.dart' show ElasticPress;
+
 import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'campus_design.dart';
@@ -95,7 +102,12 @@ class _ServerNfcPassPageState extends State<ServerNfcPassPage>
           ),
         ),
       );
-      if (mounted) await controller.refresh();
+      if (mounted) {
+        await controller.refresh();
+        if (mounted && controller.error == null) {
+          await QuickPass.sync(widget.api, available: controller.cards);
+        }
+      }
     } finally {
       if (mounted) setState(() => _enrolling = false);
     }
@@ -131,6 +143,7 @@ class _ServerNfcPassPageState extends State<ServerNfcPassPage>
         )
         .firstOrNull;
     return CampusScaffold(
+      scrollBehind: true,
       appBar: CampusAppBar(
         title: Text(tr(context, 'NFC-пропуска', 'NFC passes')),
         actions: [
@@ -141,141 +154,190 @@ class _ServerNfcPassPageState extends State<ServerNfcPassPage>
           ),
         ],
       ),
-      body: ListView(
-        padding: AaPageLayout.insets(context),
+      body: Column(
         children: [
-          AaSegments<bool>(
-            options: const [true, false],
-            value: c.single,
-            labelFor: (single) => single
-                ? tr(context, 'Один пропуск', 'Single pass')
-                : tr(context, 'Очередь', 'Queue'),
-            onChanged: enabled ? c.setSingle : null,
-          ),
-          PassStatusPanel(
-            idleTitle: tr(context, 'Выберите пропуск', 'Choose a pass'),
-            activeDetail: tr(
-              context,
-              'Активен, пока открыт экран и сервер разрешает доступ.',
-              'Active while this screen is open and the server allows access.',
-            ),
-            running: c.running,
-            single: c.single,
-            hasPasses: c.cards.isNotEmpty,
-            accountLabel:
-                (current?['label'] ?? current?['username']) as String?,
-            selectedCount: c.selected.length,
-            responded: c.status['responded'] == true,
-            remainingSeconds:
-                (((c.status['remainingMillis'] as num?) ?? 0) / 1000).ceil(),
-            presented: (c.status['presented'] as num?)?.toInt() ?? 0,
-            total: (c.status['total'] as num?)?.toInt() ?? 0,
-          ),
-          FilledButton.icon(
-            icon: Icon(c.running ? Icons.stop_rounded : Icons.nfc_rounded),
-            label: Text(
-              c.running
-                  ? tr(context, 'Остановить', 'Stop')
-                  : c.single
-                  ? tr(context, 'Активировать пропуск', 'Activate pass')
-                  : tr(context, 'Запустить очередь', 'Start queue'),
-            ),
-            onPressed: c.busy || _enrolling
-                ? null
-                : c.running
-                ? c.stop
-                : c.selected.isEmpty
-                ? null
-                : _activate,
-          ),
-          if (c.busy) const CampusProgress.compact(),
-          if (c.error != null)
-            ServerMessage(message: passError(context, c.error!)),
-          if (delayError != null) ServerMessage(message: delayError!),
-          if (!c.single) ...[
-            CampusTextField(
-              controller: delay,
-              label: tr(context, 'Между пропусками', 'Between passes'),
-              enabled: enabled,
-              keyboardType: TextInputType.number,
-              autocorrect: false,
-              enableSuggestions: false,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(3),
-              ],
-            ),
-            AaText(
-              tr(
-                context,
-                'Свой пропуск всегда последний в очереди.',
-                'Your pass is always last in the queue.',
-              ),
-              color: context.appearance.secondary,
-            ),
-          ],
-          AaSectionHeading(
-            title: tr(context, 'Доступные пропуска', 'Shared passes'),
-          ),
-          for (final card in c.cards)
-            CampusListItem(
-              trailing:
-                  card['pass_allowed'] == true &&
-                      c.enrolled[card['account_id']] == false
-                  ? CampusButton.text(
-                      key: ValueKey('enroll-pass-${card['account_id']}'),
-                      onPressed: enabled ? () => _enroll(card) : null,
-                      child: Text(
-                        tr(context, 'Подключить пропуск', 'Enroll a pass'),
-                      ),
-                    )
-                  : null,
-              leading: CampusCheckbox(
-                value: c.selected.contains(card['account_id']),
-                onChanged: enabled && card['pass_allowed'] == true
-                    ? (_) => c.choose(card['account_id'] as String)
-                    : null,
-              ),
-              headline: '${card['label'] ?? card['username'] ?? '—'}',
-              onTap: enabled && card['pass_allowed'] == true
-                  ? () => c.choose(card['account_id'] as String)
-                  : null,
-              supportingText: [
-                if (card['group_name'] != null) '${card['group_name']}',
-                if (card['own'] == true) tr(context, 'Мой пропуск', 'My pass'),
-                if (card['pass_allowed'] != true)
-                  tr(context, 'Выключен владельцем', 'Disabled by owner'),
-                if (card['pass_allowed'] == true &&
-                    c.enrolled[card['account_id']] == null)
-                  tr(
-                    context,
-                    'Не удалось проверить пропуск. Обновите список.',
-                    'Could not check the pass. Refresh to retry.',
+          Expanded(
+            child: TopBarScroll(
+              builder: (inset) => ListView(
+                padding: inset + AaPageLayout.insets(context),
+                children: [
+                  AaSegments<bool>(
+                    options: const [true, false],
+                    value: c.single,
+                    labelFor: (single) => single
+                        ? tr(context, 'Один пропуск', 'Single pass')
+                        : tr(context, 'Очередь', 'Queue'),
+                    onChanged: enabled ? c.setSingle : null,
                   ),
-              ].join(' · '),
-            ),
-          if (c.cards.isEmpty && !c.busy)
-            AaText(
-              tr(
-                context,
-                'Вам пока не открыли доступ',
-                'No passes shared with you yet',
+                  PassStatusPanel(
+                    idleTitle: tr(context, 'Выберите пропуск', 'Choose a pass'),
+                    activeDetail: tr(
+                      context,
+                      'Активен, пока открыт экран и сервер разрешает доступ.',
+                      'Active while this screen is open and the server allows access.',
+                    ),
+                    running: c.running,
+                    single: c.single,
+                    hasPasses: c.cards.isNotEmpty,
+                    accountLabel:
+                        (current?['label'] ?? current?['username']) as String?,
+                    selectedCount: c.selected.length,
+                    responded: c.status['responded'] == true,
+                    remainingSeconds:
+                        (((c.status['remainingMillis'] as num?) ?? 0) / 1000)
+                            .ceil(),
+                    presented: (c.status['presented'] as num?)?.toInt() ?? 0,
+                    total: (c.status['total'] as num?)?.toInt() ?? 0,
+                  ),
+                  if (c.busy) const CampusProgress.compact(),
+                  if (c.error != null)
+                    ServerMessage(message: passError(context, c.error!)),
+                  if (delayError != null) ServerMessage(message: delayError!),
+                  if (!c.single) ...[
+                    CampusTextField(
+                      controller: delay,
+                      label: tr(context, 'Между пропусками', 'Between passes'),
+                      enabled: enabled,
+                      keyboardType: TextInputType.number,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(3),
+                      ],
+                    ),
+                    AaText(
+                      tr(
+                        context,
+                        'Свой пропуск всегда последний в очереди.',
+                        'Your pass is always last in the queue.',
+                      ),
+                      color: context.appearance.secondary,
+                    ),
+                  ],
+                  AaSectionHeading(
+                    title: tr(context, 'Доступные пропуска', 'Shared passes'),
+                  ),
+                  for (final card in c.cards)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: DashboardCard(
+                        padding: EdgeInsets.zero,
+                        child: CampusListItem(
+                          showDivider: false,
+                          actions:
+                              card['pass_allowed'] == true &&
+                                  c.enrolled[card['account_id']] == false
+                              ? CampusButton.text(
+                                  key: ValueKey(
+                                    'enroll-pass-${card['account_id']}',
+                                  ),
+                                  onPressed: enabled
+                                      ? () => _enroll(card)
+                                      : null,
+                                  child: Text(
+                                    tr(
+                                      context,
+                                      'Подключить пропуск',
+                                      'Enroll a pass',
+                                    ),
+                                  ),
+                                )
+                              : null,
+                          leading: CampusCheckbox(
+                            value: c.selected.contains(card['account_id']),
+                            onChanged: enabled && card['pass_allowed'] == true
+                                ? (_) => c.choose(card['account_id'] as String)
+                                : null,
+                          ),
+                          headline:
+                              '${card['label'] ?? card['username'] ?? '—'}',
+                          onTap: enabled && card['pass_allowed'] == true
+                              ? () => c.choose(card['account_id'] as String)
+                              : null,
+                          supportingText: [
+                            if (card['group_name'] != null)
+                              '${card['group_name']}',
+                            if (card['own'] == true)
+                              tr(context, 'Мой пропуск', 'My pass'),
+                            if (card['pass_allowed'] != true)
+                              tr(
+                                context,
+                                'Выключен владельцем',
+                                'Disabled by owner',
+                              ),
+                            if (card['pass_allowed'] == true &&
+                                c.enrolled[card['account_id']] == null)
+                              tr(
+                                context,
+                                'Не удалось проверить пропуск. Обновите список.',
+                                'Could not check the pass. Refresh to retry.',
+                              ),
+                          ].join(' · '),
+                        ),
+                      ),
+                    ),
+                  if (c.cards.isEmpty && !c.busy)
+                    AaText(
+                      tr(
+                        context,
+                        'Вам пока не открыли доступ',
+                        'No passes shared with you yet',
+                      ),
+                      color: context.appearance.secondary,
+                    ),
+                  CampusDisclosure(
+                    key: const PageStorageKey('nfc-help'),
+                    title: tr(context, 'Как пользоваться', 'How to use'),
+                    children: [
+                      AaText(
+                        tr(
+                          context,
+                          'Держите приложение открытым и телефон разблокированным. Результат прохода проверяйте на турникете. Разрешения перепроверяются во время работы.',
+                          'Keep this screen open and your phone unlocked. Check admission at the gate. Permissions are rechecked while active.',
+                        ),
+                        color: context.appearance.secondary,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              color: context.appearance.secondary,
             ),
-          CampusDisclosure(
-            key: const PageStorageKey('nfc-help'),
-            title: tr(context, 'Как пользоваться', 'How to use'),
-            children: [
-              AaText(
-                tr(
-                  context,
-                  'Держите приложение открытым и телефон разблокированным. Результат прохода проверяйте на турникете. Разрешения перепроверяются во время работы.',
-                  'Keep this screen open and your phone unlocked. Check admission at the gate. Permissions are rechecked while active.',
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              AaPageLayout.gutter(context),
+              8,
+              AaPageLayout.gutter(context),
+              8,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                ).merge(ElasticPress.buttonStyle),
+                icon: GlyphIcon(c.running ? AppGlyphs.stop : nfcGlyph),
+                label: Text(
+                  c.running
+                      ? tr(context, 'Остановить', 'Stop')
+                      : c.single
+                      ? tr(context, 'Активировать пропуск', 'Activate pass')
+                      : tr(context, 'Запустить очередь', 'Start queue'),
                 ),
-                color: context.appearance.secondary,
+                onPressed: c.busy || _enrolling
+                    ? null
+                    : c.running
+                    ? c.stop
+                    : c.selected.isEmpty
+                    ? null
+                    : _activate,
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -439,58 +501,63 @@ class _ServerPassEnrollmentPageState extends State<ServerPassEnrollmentPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: CampusScaffold(
+      scrollBehind: true,
       appBar: CampusAppBar(
         title: Text(tr(context, 'Подключить пропуск', 'Enroll a pass')),
       ),
-      body: ListView(
-        padding: AaPageLayout.insets(context),
-        children: [
-          if (widget.accountLabel != null)
-            AaSectionHeading(title: widget.accountLabel!, lowercase: false),
-          AaText(
-            tr(
-              context,
-              'Запросите у владельца код подтверждения МИРЭА. Повторный выпуск может изменить привязку пропуска.',
-              'Ask the pass owner for their MIREA verification code. Issuing again may change the pass binding.',
-            ),
-            color: context.appearance.secondary,
-          ),
-          const SizedBox(height: 24),
-          CampusButton.text(
-            onPressed: busy || (retryAt?.isAfter(DateTime.now()) ?? false)
-                ? null
-                : _send,
-            child: Text(tr(context, 'Получить код', 'Get code')),
-          ),
-          if (message != null) ServerMessage(message: message!, isError: false),
-          if (retryAt != null && retryAt!.isAfter(DateTime.now()))
+      body: TopBarScroll(
+        builder: (inset) => ListView(
+          padding: inset + AaPageLayout.insets(context),
+          children: [
+            if (widget.accountLabel != null)
+              AaSectionHeading(title: widget.accountLabel!, lowercase: false),
             AaText(
-              '${tr(context, 'Повторить', 'Retry')} · ${TimeOfDay.fromDateTime(retryAt!).format(context)}',
+              tr(
+                context,
+                'Запросите у владельца код подтверждения МИРЭА. Повторный выпуск может изменить привязку пропуска.',
+                'Ask the pass owner for their MIREA verification code. Issuing again may change the pass binding.',
+              ),
               color: context.appearance.secondary,
             ),
-          if (error != null) ServerMessage(message: passError(context, error!)),
-          CampusTextField(
-            controller: code,
-            label: tr(context, 'Код подтверждения', 'Verification code'),
-            enabled: !busy,
-            keyboardType: TextInputType.number,
-            autocorrect: false,
-            enableSuggestions: false,
-            obscureText: true,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
-            onChanged: (_) => setState(() => error = null),
-          ),
-          const SizedBox(height: 24),
-          if (busy) const CampusProgress.compact(),
-          CampusButton.filled(
-            key: const ValueKey('issue-pass'),
-            onPressed: busy || code.text.length != 6 ? null : _issue,
-            child: Text(tr(context, 'Подключить пропуск', 'Enroll a pass')),
-          ),
-        ],
+            const SizedBox(height: 24),
+            CampusButton.text(
+              onPressed: busy || (retryAt?.isAfter(DateTime.now()) ?? false)
+                  ? null
+                  : _send,
+              child: Text(tr(context, 'Получить код', 'Get code')),
+            ),
+            if (message != null)
+              ServerMessage(message: message!, isError: false),
+            if (retryAt != null && retryAt!.isAfter(DateTime.now()))
+              AaText(
+                '${tr(context, 'Повторить', 'Retry')} · ${TimeOfDay.fromDateTime(retryAt!).format(context)}',
+                color: context.appearance.secondary,
+              ),
+            if (error != null)
+              ServerMessage(message: passError(context, error!)),
+            CampusTextField(
+              controller: code,
+              label: tr(context, 'Код подтверждения', 'Verification code'),
+              enabled: !busy,
+              keyboardType: TextInputType.number,
+              autocorrect: false,
+              enableSuggestions: false,
+              obscureText: true,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              onChanged: (_) => setState(() => error = null),
+            ),
+            const SizedBox(height: 24),
+            if (busy) const CampusProgress.compact(),
+            CampusButton.filled(
+              key: const ValueKey('issue-pass'),
+              onPressed: busy || code.text.length != 6 ? null : _issue,
+              child: Text(tr(context, 'Подключить пропуск', 'Enroll a pass')),
+            ),
+          ],
+        ),
       ),
     ),
   );

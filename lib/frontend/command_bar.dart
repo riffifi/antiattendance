@@ -1,7 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_haptics.dart';
 import '../icons/campus_icon.dart';
+import 'flclashx/button.dart';
+import 'flclashx/icons/app_glyphs.dart';
+import 'flclashx/icons/glyph_icon.dart';
+import 'flclashx/popup.dart';
 
 @immutable
 class CampusCommand {
@@ -77,21 +81,25 @@ class CampusCommandMenu extends StatelessWidget {
         onPressed: command.onPressed,
       );
     }
-    return PopupMenuButton<CampusCommand>(
-      icon: const Icon(Icons.more_horiz_rounded),
-      onSelected: (command) => command.onPressed?.call(),
-      itemBuilder: (context) => [
-        for (final command in commands)
-          PopupMenuItem(
-            value: command,
-            enabled: command.onPressed != null,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CampusIcon(command.icon, size: 20),
-              title: Text(command.label),
+    if (commands.isEmpty) return const SizedBox.shrink();
+    return CommonPopupBox(
+      targetBuilder: (open) => TonalButtonTheme(
+        child: IconButton(
+          tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+          icon: const GlyphIcon(AppGlyphs.more),
+          onPressed: open,
+        ),
+      ),
+      popupBuilder: (_) => CommonPopupMenu(
+        items: [
+          for (final command in commands)
+            CommonPopupMenuItem(
+              label: command.label,
+              icon: CampusIcon(command.icon, size: 20),
+              onPressed: command.onPressed,
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

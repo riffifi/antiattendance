@@ -4,13 +4,14 @@ import 'dart:async';
 
 import 'package:antiattendance/app_settings.dart';
 import 'package:antiattendance/app_theme.dart';
-import 'package:antiattendance/editorial_controls.dart';
+import 'package:antiattendance/campus_controls.dart';
 import 'package:antiattendance/settings_page.dart';
+import 'package:antiattendance/frontend/flclashx/switch.dart';
 import 'package:antiattendance/study_summary.dart';
 import 'package:antiattendance/theme_crossfade.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
@@ -34,7 +35,7 @@ void main() {
         ),
       ),
     );
-    final control = find.byType(Switch);
+    final control = find.byType(CommonSwitch);
     expect(tester.getSize(control).height, greaterThanOrEqualTo(48));
     final gesture = await tester.startGesture(tester.getCenter(control));
     await tester.pump(const Duration(milliseconds: 80));
@@ -42,7 +43,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(value, isTrue);
-    expect(tester.widget<Switch>(control).value, isTrue);
+    expect(tester.widget<CommonSwitch>(control).value, isTrue);
     expect(tester.takeException(), isNull);
   });
 

@@ -1,10 +1,12 @@
 import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'campus_design.dart';
-import 'frontend/command_bar.dart';
 import 'frontend/page_layout.dart';
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/button.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
 import 'l10n.dart';
 import 'server_api.dart';
 import 'server_nfc_page.dart';
@@ -131,7 +133,7 @@ class ServerPassesPageState extends State<ServerPassesPage> {
     );
   }
 
-  Future<void> _openNfc() async {
+  Future<void> openNfc() async {
     if (_busy || _routeOpen) return;
     _routeOpen = true;
     try {
@@ -147,175 +149,178 @@ class ServerPassesPageState extends State<ServerPassesPage> {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      CampusCommandBar(
-        active: widget.active,
-        commands: [
-          CampusCommand(
-            icon: Icons.nfc_rounded,
-            label: tr(context, 'NFC-пропуска', 'NFC passes'),
-            onPressed: _busy ? null : _openNfc,
-          ),
-          CampusCommand(
-            icon: Icons.person_add_rounded,
-            label: _own
-                ? tr(context, 'Разрешить', 'Grant access')
-                : tr(context, 'Запросить', 'Request access'),
-            onPressed: _busy ? null : _find,
-          ),
-          CampusCommand(
-            icon: Icons.refresh_rounded,
-            label: tr(context, 'Обновить', 'Refresh'),
-            onPressed: _busy ? null : refresh,
-          ),
-        ],
-      ),
       Expanded(
         child: CampusRefresh(
           onRefresh: refresh,
-          child: ListView(
-            padding: AaPageLayout.insets(context),
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              AaSegments<bool>(
-                options: const [true, false],
-                value: _own,
-                labelFor: (own) => own
-                    ? tr(context, 'Мой пропуск', 'My pass')
-                    : tr(context, 'Доступные мне', 'Shared with me'),
-                onChanged: (value) => setState(() => _own = value),
-              ),
-              const SizedBox(height: 12),
-              if (_busy)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: CampusProgress.compact(),
+          child: TopBarScroll(
+            builder: (inset) => ListView(
+              padding: inset + AaPageLayout.insets(context),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                AaSegments<bool>(
+                  options: const [true, false],
+                  value: _own,
+                  labelFor: (own) => own
+                      ? tr(context, 'Мой пропуск', 'My pass')
+                      : tr(context, 'Доступные мне', 'Shared with me'),
+                  onChanged: (value) => setState(() => _own = value),
                 ),
-              if (_error != null) ServerMessage(message: _error!),
-              if (_own && _mine != null) ...[
-                CampusListItem(
-                  showDivider: false,
-                  headline: tr(
-                    context,
-                    'Разрешить доступ',
-                    'Allow pass access',
-                  ),
-                  supportingText: tr(
-                    context,
-                    'Общий переключатель вашего пропуска',
-                    'Master switch for your pass',
-                  ),
-                  trailing: CampusSwitch(
-                    label: tr(context, 'Разрешить доступ', 'Allow pass access'),
-                    value: _mine!['pass_allowed'] == true,
-                    onChanged: _busy ? null : _toggle,
+                const SizedBox(height: 12),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TonalButton(
+                    size: TonalButtonSize.docked,
+                    onPressed: _busy ? null : _find,
+                    glyph: AppGlyphs.addCircle,
+                    label: _own
+                        ? tr(context, 'Разрешить', 'Grant access')
+                        : tr(context, 'Запросить', 'Request access'),
                   ),
                 ),
-                if (serverRows(_mine!['requests']).isNotEmpty)
-                  AaSectionHeading(title: tr(context, 'Запросы', 'Requests')),
-                for (final person in serverRows(_mine!['requests']))
-                  CampusListItem(
-                    headline: '${person['label'] ?? person['username'] ?? '—'}',
-                    supportingText: '${person['group_name'] ?? ''}',
-                    trailing: Wrap(
-                      spacing: 8,
-                      children: [
-                        CampusButton.text(
-                          onPressed: _busy
-                              ? null
-                              : () => _change(
-                                  () => widget.api.decide(
-                                    '${person['id']}',
-                                    true,
-                                  ),
-                                  own: true,
-                                ),
-                          child: Text(tr(context, 'Разрешить', 'Allow')),
+                const SizedBox(height: 12),
+                if (_busy)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: CampusProgress.compact(),
+                  ),
+                if (_error != null) ServerMessage(message: _error!),
+                if (_own && _mine != null) ...[
+                  DashboardCard(
+                    padding: EdgeInsets.zero,
+                    child: CampusListItem(
+                      showDivider: false,
+                      headline: tr(
+                        context,
+                        'Разрешить доступ',
+                        'Allow pass access',
+                      ),
+                      supportingText: tr(
+                        context,
+                        'Общий переключатель вашего пропуска',
+                        'Master switch for your pass',
+                      ),
+                      trailing: CampusSwitch(
+                        label: tr(
+                          context,
+                          'Разрешить доступ',
+                          'Allow pass access',
                         ),
-                        CampusButton.text(
-                          onPressed: _busy
-                              ? null
-                              : () => _change(
-                                  () => widget.api.decide(
-                                    '${person['id']}',
-                                    false,
+                        value: _mine!['pass_allowed'] == true,
+                        onChanged: _busy ? null : _toggle,
+                      ),
+                    ),
+                  ),
+                  if (serverRows(_mine!['requests']).isNotEmpty)
+                    AaSectionHeading(title: tr(context, 'Запросы', 'Requests')),
+                  for (final person in serverRows(_mine!['requests']))
+                    CampusListItem(
+                      headline:
+                          '${person['label'] ?? person['username'] ?? '—'}',
+                      supportingText: '${person['group_name'] ?? ''}',
+                      actions: Wrap(
+                        spacing: 8,
+                        children: [
+                          CampusButton.text(
+                            onPressed: _busy
+                                ? null
+                                : () => _change(
+                                    () => widget.api.decide(
+                                      '${person['id']}',
+                                      true,
+                                    ),
+                                    own: true,
                                   ),
-                                  own: true,
-                                ),
-                          child: Text(tr(context, 'Отклонить', 'Deny')),
-                        ),
-                      ],
+                            child: Text(tr(context, 'Разрешить', 'Allow')),
+                          ),
+                          CampusButton.text(
+                            onPressed: _busy
+                                ? null
+                                : () => _change(
+                                    () => widget.api.decide(
+                                      '${person['id']}',
+                                      false,
+                                    ),
+                                    own: true,
+                                  ),
+                            child: Text(tr(context, 'Отклонить', 'Deny')),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                AaSectionHeading(
-                  title: tr(context, 'Кому разрешено', 'People with access'),
-                ),
-                for (final person in serverRows(_mine!['people']))
-                  CampusListItem(
-                    headline: '${person['label'] ?? person['username'] ?? '—'}',
-                    supportingText: '${person['group_name'] ?? ''}',
-                    trailing: CampusButton.text(
-                      onPressed: _busy
-                          ? null
-                          : () => _change(
-                              () => widget.api.revoke('${person['id']}'),
-                              own: true,
-                            ),
-                      child: Text(tr(context, 'Отозвать', 'Revoke')),
-                    ),
-                  ),
-                if (serverRows(_mine!['people']).isEmpty)
-                  AaText(
-                    tr(
-                      context,
-                      'Доступ пока никому не выдан',
-                      'No access granted yet',
-                    ),
-                    color: context.appearance.secondary,
-                  ),
-              ],
-              if (!_own && _received != null) ...[
-                AaSectionHeading(
-                  title: tr(context, 'Доступные пропуска', 'Shared passes'),
-                ),
-                for (final person in serverRows(_received!['passes']))
-                  CampusListItem(
-                    headline: '${person['label'] ?? person['username'] ?? '—'}',
-                    supportingText: [
-                      if ('${person['group_name'] ?? ''}'.trim().isNotEmpty)
-                        '${person['group_name']}',
-                      person['pass_allowed'] == true
-                          ? tr(context, 'Разрешён', 'Allowed')
-                          : tr(
-                              context,
-                              'Выключен владельцем',
-                              'Disabled by owner',
-                            ),
-                    ].join(' · '),
-                  ),
-                if (serverRows(_received!['passes']).isEmpty)
-                  AaText(
-                    tr(
-                      context,
-                      'Вам пока не открыли доступ',
-                      'No passes shared with you yet',
-                    ),
-                    color: context.appearance.secondary,
-                  ),
-                if (serverRows(_received!['requests']).isNotEmpty)
                   AaSectionHeading(
-                    title: tr(context, 'Мои запросы', 'Your requests'),
+                    title: tr(context, 'Кому разрешено', 'People with access'),
                   ),
-                for (final person in serverRows(_received!['requests']))
-                  CampusListItem(
-                    headline: '${person['label'] ?? person['username'] ?? '—'}',
-                    supportingText: tr(
-                      context,
-                      'Ожидает решения владельца',
-                      'Waiting for the owner',
+                  for (final person in serverRows(_mine!['people']))
+                    CampusListItem(
+                      headline:
+                          '${person['label'] ?? person['username'] ?? '—'}',
+                      supportingText: '${person['group_name'] ?? ''}',
+                      trailing: CampusButton.text(
+                        onPressed: _busy
+                            ? null
+                            : () => _change(
+                                () => widget.api.revoke('${person['id']}'),
+                                own: true,
+                              ),
+                        child: Text(tr(context, 'Отозвать', 'Revoke')),
+                      ),
                     ),
+                  if (serverRows(_mine!['people']).isEmpty)
+                    AaText(
+                      tr(
+                        context,
+                        'Доступ пока никому не выдан',
+                        'No access granted yet',
+                      ),
+                      color: context.appearance.secondary,
+                    ),
+                ],
+                if (!_own && _received != null) ...[
+                  AaSectionHeading(
+                    title: tr(context, 'Доступные пропуска', 'Shared passes'),
                   ),
+                  for (final person in serverRows(_received!['passes']))
+                    CampusListItem(
+                      headline:
+                          '${person['label'] ?? person['username'] ?? '—'}',
+                      supportingText: [
+                        if ('${person['group_name'] ?? ''}'.trim().isNotEmpty)
+                          '${person['group_name']}',
+                        person['pass_allowed'] == true
+                            ? tr(context, 'Разрешён', 'Allowed')
+                            : tr(
+                                context,
+                                'Выключен владельцем',
+                                'Disabled by owner',
+                              ),
+                      ].join(' · '),
+                    ),
+                  if (serverRows(_received!['passes']).isEmpty)
+                    AaText(
+                      tr(
+                        context,
+                        'Вам пока не открыли доступ',
+                        'No passes shared with you yet',
+                      ),
+                      color: context.appearance.secondary,
+                    ),
+                  if (serverRows(_received!['requests']).isNotEmpty)
+                    AaSectionHeading(
+                      title: tr(context, 'Мои запросы', 'Your requests'),
+                    ),
+                  for (final person in serverRows(_received!['requests']))
+                    CampusListItem(
+                      headline:
+                          '${person['label'] ?? person['username'] ?? '—'}',
+                      supportingText: tr(
+                        context,
+                        'Ожидает решения владельца',
+                        'Waiting for the owner',
+                      ),
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -397,80 +402,83 @@ class _ServerPersonSearchPageState extends State<ServerPersonSearchPage> {
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
     appBar: CampusAppBar(
       title: Text(tr(context, 'Найти человека', 'Find a person')),
     ),
-    body: ListView(
-      padding: AaPageLayout.insets(context),
-      children: [
-        CampusTextField(
-          controller: _query,
-          focusNode: _queryFocus,
-          autocorrect: false,
-          enableSuggestions: false,
-          trailing: SizedBox(
-            width: 48,
-            height: 48,
-            child: AnimatedSwitcher(
-              duration: context.appearance.motionReduced(context)
-                  ? Duration.zero
-                  : context.appearance.duration(context, 140),
-              layoutBuilder: (current, previous) => Stack(
-                alignment: Alignment.center,
-                children: [
-                  for (final child in previous)
-                    ExcludeSemantics(child: IgnorePointer(child: child)),
-                  ?current,
-                ],
+    body: TopBarScroll(
+      builder: (inset) => ListView(
+        padding: inset + AaPageLayout.insets(context),
+        children: [
+          CampusTextField(
+            controller: _query,
+            focusNode: _queryFocus,
+            autocorrect: false,
+            enableSuggestions: false,
+            trailing: SizedBox(
+              width: 48,
+              height: 48,
+              child: AnimatedSwitcher(
+                duration: context.appearance.motionReduced(context)
+                    ? Duration.zero
+                    : context.appearance.duration(context, 140),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    for (final child in previous)
+                      ExcludeSemantics(child: IgnorePointer(child: child)),
+                    ?current,
+                  ],
+                ),
+                child: _query.text.isEmpty
+                    ? const SizedBox.shrink(key: ValueKey('empty-search'))
+                    : CampusTextAction(
+                        key: const ValueKey('clear-person-search'),
+                        icon: Icons.close_rounded,
+                        label: tr(context, 'Очистить', 'Clear'),
+                        tooltip: tr(context, 'Очистить', 'Clear'),
+                        onPressed: _clearQuery,
+                      ),
               ),
-              child: _query.text.isEmpty
-                  ? const SizedBox.shrink(key: ValueKey('empty-search'))
-                  : CampusTextAction(
-                      key: const ValueKey('clear-person-search'),
-                      icon: Icons.close_rounded,
-                      label: tr(context, 'Очистить', 'Clear'),
-                      tooltip: tr(context, 'Очистить', 'Clear'),
-                      onPressed: _clearQuery,
-                    ),
             ),
+            label: tr(context, 'Точный username', 'Exact username'),
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _search(),
+            onChanged: (_) => _queryChanged(),
           ),
-          label: tr(context, 'Точный username', 'Exact username'),
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (_) => _search(),
-          onChanged: (_) => _queryChanged(),
-        ),
-        CampusButton.filled(
-          onPressed:
-              _busy ||
-                  _query.text.trim().replaceFirst(RegExp(r'^@'), '').isEmpty
-              ? null
-              : _search,
-          child: Text(tr(context, 'Найти', 'Search')),
-        ),
-        if (_busy) const CampusProgress.compact(),
-        if (_error != null) ServerMessage(message: _error!),
-        if (_people?.isEmpty == true)
-          AaText(tr(context, 'Ничего не найдено', 'No matches found')),
-        for (final person in _people ?? <Map<String, dynamic>>[])
-          CampusReveal(
-            key: ValueKey(person['account_id']),
-            child: CampusListItem(
-              headline: '${person['label'] ?? person['username'] ?? '—'}',
-              supportingText: [
-                if ('${person['username'] ?? ''}'.isNotEmpty)
-                  '@${person['username']}',
-                if ('${person['group_name'] ?? ''}'.trim().isNotEmpty)
-                  '${person['group_name']}',
-              ].join(' · '),
-              onTap:
-                  person['account_id'] is String &&
-                      (person['account_id'] as String).isNotEmpty
-                  ? () => _choose(person['account_id'] as String)
-                  : null,
+          CampusButton.filled(
+            onPressed:
+                _busy ||
+                    _query.text.trim().replaceFirst(RegExp(r'^@'), '').isEmpty
+                ? null
+                : _search,
+            child: Text(tr(context, 'Найти', 'Search')),
+          ),
+          if (_busy) const CampusProgress.compact(),
+          if (_error != null) ServerMessage(message: _error!),
+          if (_people?.isEmpty == true)
+            AaText(tr(context, 'Ничего не найдено', 'No matches found')),
+          for (final person in _people ?? <Map<String, dynamic>>[])
+            CampusReveal(
+              key: ValueKey(person['account_id']),
+              child: CampusListItem(
+                headline: '${person['label'] ?? person['username'] ?? '—'}',
+                supportingText: [
+                  if ('${person['username'] ?? ''}'.isNotEmpty)
+                    '@${person['username']}',
+                  if ('${person['group_name'] ?? ''}'.trim().isNotEmpty)
+                    '${person['group_name']}',
+                ].join(' · '),
+                onTap:
+                    person['account_id'] is String &&
+                        (person['account_id'] as String).isNotEmpty
+                    ? () => _choose(person['account_id'] as String)
+                    : null,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }

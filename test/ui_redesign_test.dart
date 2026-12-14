@@ -7,7 +7,7 @@ import 'package:antiattendance/main.dart';
 import 'package:antiattendance/settings_page.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'widget_test.dart' show MemoryAccountStore, MemoryLogStore;
 
@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
     final light = Theme.of(tester.element(find.byType(SettingsPage)))
         .scaffoldBackgroundColor;
-    await tester.tap(find.text('theme'));
+    await tester.tap(find.text('Theme'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dark'));
     await tester.pump();
@@ -80,7 +80,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final label in ['study day summary', 'mark-all widget']) {
+    for (final label in ['Study day summary', 'Mark-all widget']) {
       await tester.scrollUntilVisible(
         find.text(label),
         250,

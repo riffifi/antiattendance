@@ -1,3 +1,10 @@
+import 'app_tutorial.dart';
+import 'about_page.dart';
+import 'campus_maps_page.dart';
+import 'schedule_storage_page.dart';
+import 'schedule_compare_page.dart';
+import 'frontend/dashboard_card.dart';
+
 import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
@@ -8,7 +15,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'accounts.dart';
@@ -300,10 +307,12 @@ class DebugMenuPage extends StatefulWidget {
     required this.loadReport,
     this.updates,
     this.embedded = false,
+    this.activities = const [],
   });
   final Future<Map<String, Object?>> Function(BuildContext) loadReport;
   final UpdateController? updates;
   final bool embedded;
+  final List<(String, Widget)> activities;
 
   @override
   State<DebugMenuPage> createState() => _DebugMenuPageState();
@@ -424,6 +433,7 @@ class _DebugMenuPageState extends State<DebugMenuPage> {
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
     appBar: CampusAppBar(
       automaticallyImplyLeading: !widget.embedded,
       title: Text(
@@ -447,108 +457,162 @@ class _DebugMenuPageState extends State<DebugMenuPage> {
       ],
     ),
     body: CampusPageBody(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-        children: [
-          Text(
-            tr(
-              context,
-              'Диагностика приложения. Пароли, сессии и номера пропусков не включены в отчёт.',
-              'App diagnostics. Credentials and pass numbers are excluded from the report.',
-            ),
-            style: TextStyle(color: context.palette.muted),
-          ),
-          const SizedBox(height: 16),
-          if (_loading) const CircularProgressIndicator(strokeWidth: 2),
-          if (_failed) ...[
+      child: TopBarScroll(
+        builder: (inset) => ListView(
+          padding: inset + const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          children: [
             Text(
               tr(
                 context,
-                'Не удалось загрузить диагностику.',
-                'Could not load diagnostics.',
+                'Диагностика приложения. Пароли, сессии и номера пропусков не включены в отчёт.',
+                'App diagnostics. Credentials and pass numbers are excluded from the report.',
               ),
+              style: TextStyle(color: context.palette.muted),
             ),
-            CampusButton.text(
-              onPressed: _refresh,
-              child: Text(tr(context, 'Повторить', 'Retry')),
-            ),
-          ],
-          if (_report != null)
-            for (final section in _report!.entries) ...[
-              const SizedBox(height: 16),
-              CampusDisclosure(
-                key: PageStorageKey('debug-${section.key}'),
-                title: section.key,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: SelectableText(
-                        key: PageStorageKey('debug-content-${section.key}'),
-                        const JsonEncoder.withIndent('  ')
-                            .convert(section.value),
-                        style: TextStyle(
-                          fontFamily: 'GeistMono',
-                          fontSize: 12,
-                          color: context.palette.ink,
+            const SizedBox(height: 16),
+            if (!widget.embedded) ...[
+              DashboardCard(
+                child: Wrap(
+                  spacing: 20,
+                  runSpacing: 10,
+                  children: [
+                    Text('${View.of(context).display.refreshRate.round()} Hz'),
+                    Text('${(ProcessInfo.currentRss / 1048576).round()} MiB'),
+                    Text(
+                      '${MediaQuery.sizeOf(context).width.round()} × ${MediaQuery.sizeOf(context).height.round()} dp',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardCard(
+                child: CampusDisclosure(
+                  title: tr(context, 'Запуск экранов', 'Activity launcher'),
+                  children: [
+                    for (final (title, page) in [
+                      ...widget.activities,
+                      (
+                        tr(context, 'Как пользоваться', 'How to use'),
+                        AppTutorial(
+                          onComplete: () async {
+                            Navigator.of(context).pop();
+                          },
+                        ),
+                      ),
+                      (
+                        tr(context, 'Карты кампусов', 'Campus maps'),
+                        const CampusMapsPage(),
+                      ),
+                      (
+                        tr(context, 'Сравнить расписания', 'Compare schedules'),
+                        const ScheduleComparePage(),
+                      ),
+                      (
+                        tr(context, 'Расписание офлайн', 'Offline schedules'),
+                        const ScheduleStoragePage(),
+                      ),
+                      (tr(context, 'О приложении', 'About'), const AboutPage()),
+                    ])
+                      CampusListItem(
+                        headline: title,
+                        navigation: true,
+                        onTap: () => _open(page),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+            if (_loading) const CampusProgress.compact(),
+            if (_failed) ...[
+              Text(
+                tr(
+                  context,
+                  'Не удалось загрузить диагностику.',
+                  'Could not load diagnostics.',
+                ),
+              ),
+              CampusButton.text(
+                onPressed: _refresh,
+                child: Text(tr(context, 'Повторить', 'Retry')),
+              ),
+            ],
+            if (_report != null)
+              for (final section in _report!.entries) ...[
+                const SizedBox(height: 16),
+                CampusDisclosure(
+                  key: PageStorageKey('debug-${section.key}'),
+                  title: section.key,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SelectableText(
+                          key: PageStorageKey('debug-content-${section.key}'),
+                          const JsonEncoder.withIndent('  ')
+                              .convert(section.value),
+                          style: TextStyle(
+                            fontFamily: 'GeistMono',
+                            fontSize: 12,
+                            color: context.palette.ink,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          const SizedBox(height: 24),
-          CampusSectionTitle(
-            tr(context, 'Тестирование пропусков', 'Pass testing'),
-          ),
-          CampusListItem(
-            headline: tr(
-              context,
-              'Без проверки согласия',
-              'Skip agreement for testing',
+                  ],
+                ),
+              ],
+            const SizedBox(height: 24),
+            CampusSectionTitle(
+              tr(context, 'Тестирование пропусков', 'Pass testing'),
             ),
-            supportingText: ServerSessions.active == null
-                ? tr(
-                    context,
-                    'Подключите сервер в настройках.',
-                    'Connect to a server in Settings.',
-                  )
-                : tr(
-                    context,
-                    'Ежедневный пароль доступен в панели администратора. Режим действует до полуночи по Москве; сохранённые согласия не меняются.',
-                    'The daily password is in the admin panel. Testing lasts until midnight in Moscow; saved agreements stay unchanged.',
-                  ),
-            trailing: CampusSwitch(
-              value: ServerSessions.active?.passTestingActive ?? false,
-              onChanged: ServerSessions.active == null || _testingBusy
-                  ? null
-                  : _changePassTesting,
-            ),
-          ),
-          const SizedBox(height: 24),
-          CampusSectionTitle(
-            tr(context, 'Инструменты диагностики', 'Diagnostic tools'),
-          ),
-          CampusListItem(
-            headline: tr(context, 'Проверка NFC', 'NFC diagnostics'),
-            onTap: () => _open(const NfcDiagnosticsPage()),
-          ),
-          CampusListItem(
-            headline: tr(context, 'Сигнал турникета', 'Turnstile signal'),
-            onTap: () => _open(const TurnstileProbePage()),
-          ),
-          CampusListItem(
-            headline: tr(context, 'Сервер сессий', 'Session server'),
-            onTap: () => _open(const SessionServerPage()),
-          ),
-          if (widget.updates != null)
             CampusListItem(
-              headline: tr(context, 'Обновления', 'Updates'),
-              onTap: () => _open(UpdatesPage(updates: widget.updates!)),
+              headline: tr(
+                context,
+                'Без проверки согласия',
+                'Skip agreement for testing',
+              ),
+              supportingText: ServerSessions.active == null
+                  ? tr(
+                      context,
+                      'Подключите сервер в настройках.',
+                      'Connect to a server in Settings.',
+                    )
+                  : tr(
+                      context,
+                      'Ежедневный пароль доступен в панели администратора. Режим действует до полуночи по Москве; сохранённые согласия не меняются.',
+                      'The daily password is in the admin panel. Testing lasts until midnight in Moscow; saved agreements stay unchanged.',
+                    ),
+              trailing: CampusSwitch(
+                value: ServerSessions.active?.passTestingActive ?? false,
+                onChanged: ServerSessions.active == null || _testingBusy
+                    ? null
+                    : _changePassTesting,
+              ),
             ),
-        ],
+            const SizedBox(height: 24),
+            CampusSectionTitle(
+              tr(context, 'Инструменты диагностики', 'Diagnostic tools'),
+            ),
+            CampusListItem(
+              headline: tr(context, 'Проверка NFC', 'NFC diagnostics'),
+              onTap: () => _open(const NfcDiagnosticsPage()),
+            ),
+            CampusListItem(
+              headline: tr(context, 'Сигнал турникета', 'Turnstile signal'),
+              onTap: () => _open(const TurnstileProbePage()),
+            ),
+            CampusListItem(
+              headline: tr(context, 'Сервер сессий', 'Session server'),
+              onTap: () => _open(const SessionServerPage()),
+            ),
+            if (widget.updates != null)
+              CampusListItem(
+                headline: tr(context, 'Обновления', 'Updates'),
+                onTap: () => _open(UpdatesPage(updates: widget.updates!)),
+              ),
+          ],
+        ),
       ),
     ),
   );

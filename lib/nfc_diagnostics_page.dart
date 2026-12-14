@@ -5,7 +5,7 @@ import 'campus_design.dart';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'app_theme.dart';
@@ -121,6 +121,7 @@ class _NfcDiagnosticsPageState extends State<NfcDiagnosticsPage> {
     final tag = _tag;
     final technologies = (tag?['technologies'] as List?)?.join(', ') ?? '—';
     return CampusScaffold(
+      scrollBehind: true,
       appBar: CampusAppBar(
         title: Text(tr(context, 'Проверка NFC', 'NFC diagnostics')),
         automaticallyImplyLeading: true,
@@ -130,101 +131,106 @@ class _NfcDiagnosticsPageState extends State<NfcDiagnosticsPage> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 48),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.zero,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AaText(
-                        _status(context),
-                        role: AaType.heading,
-                        weight: 400,
-                      ),
-                      if (_scanning && tag == null) ...[
-                        const SizedBox(height: 16),
-                        const CampusProgress.linear(),
-                      ],
-                    ],
-                  ),
-                ),
-                if (tag != null) ...[
-                  const SizedBox(height: 20),
-                  CampusSectionTitle(
-                    tr(
-                      context,
-                      'Что увидел телефон',
-                      'What this phone detected',
-                    ),
-                  ),
+            child: TopBarScroll(
+              builder: (inset) => ListView(
+                padding: inset + const EdgeInsets.fromLTRB(24, 32, 24, 48),
+                children: [
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: Colors.transparent,
                       borderRadius: BorderRadius.zero,
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _detail(
-                          tr(context, 'Технологии', 'Technologies'),
-                          technologies,
+                        AaText(
+                          _status(context),
+                          role: AaType.heading,
+                          weight: 400,
                         ),
-                        if (tag['atqa'] != null)
-                          _detail('NFC-A ATQA', tag['atqa']),
-                        if (tag['sak'] != null)
-                          _detail('NFC-A SAK', tag['sak']),
-                        if (tag['maxTransceiveLength'] != null) ...[
-                          _detail(
-                            tr(
-                              context,
-                              'ISO-DEP: максимальный размер',
-                              'ISO-DEP max bytes',
-                            ),
-                            tag['maxTransceiveLength'],
-                          ),
-                          _detail(
-                            tr(
-                              context,
-                              'ISO-DEP: исторические байты',
-                              'ISO-DEP historical bytes',
-                            ),
-                            tag['historicalBytesLength'],
-                          ),
-                          _detail(
-                            tr(
-                              context,
-                              'ISO-DEP: байты верхнего уровня',
-                              'ISO-DEP higher layer bytes',
-                            ),
-                            tag['hiLayerResponseLength'],
-                          ),
-                          _detail(
-                            tr(context, 'Расширенные APDU', 'Extended APDU'),
-                            tag['extendedApduSupported'] == true
-                                ? tr(context, 'Да', 'Yes')
-                                : tr(context, 'Нет', 'No'),
-                          ),
+                        if (_scanning && tag == null) ...[
+                          const SizedBox(height: 16),
+                          const CampusProgress.linear(),
                         ],
                       ],
                     ),
                   ),
-                ],
-                const SizedBox(height: 16),
-                Text(
-                  tr(
-                    context,
-                    'Это технические сведения о NFC-соединении. Они не подтверждают, что обнаружен именно Пульс; данные пропуска не считываются и не сохраняются.',
-                    'These are NFC connection details. They do not confirm that the device is Pulse; pass data is neither read nor saved.',
+                  if (tag != null) ...[
+                    const SizedBox(height: 20),
+                    CampusSectionTitle(
+                      tr(
+                        context,
+                        'Что увидел телефон',
+                        'What this phone detected',
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.zero,
+                      ),
+                      child: Column(
+                        children: [
+                          _detail(
+                            tr(context, 'Технологии', 'Technologies'),
+                            technologies,
+                          ),
+                          if (tag['atqa'] != null)
+                            _detail('NFC-A ATQA', tag['atqa']),
+                          if (tag['sak'] != null)
+                            _detail('NFC-A SAK', tag['sak']),
+                          if (tag['maxTransceiveLength'] != null) ...[
+                            _detail(
+                              tr(
+                                context,
+                                'ISO-DEP: максимальный размер',
+                                'ISO-DEP max bytes',
+                              ),
+                              tag['maxTransceiveLength'],
+                            ),
+                            _detail(
+                              tr(
+                                context,
+                                'ISO-DEP: исторические байты',
+                                'ISO-DEP historical bytes',
+                              ),
+                              tag['historicalBytesLength'],
+                            ),
+                            _detail(
+                              tr(
+                                context,
+                                'ISO-DEP: байты верхнего уровня',
+                                'ISO-DEP higher layer bytes',
+                              ),
+                              tag['hiLayerResponseLength'],
+                            ),
+                            _detail(
+                              tr(context, 'Расширенные APDU', 'Extended APDU'),
+                              tag['extendedApduSupported'] == true
+                                  ? tr(context, 'Да', 'Yes')
+                                  : tr(context, 'Нет', 'No'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Text(
+                    tr(
+                      context,
+                      'Это технические сведения о NFC-соединении. Они не подтверждают, что обнаружен именно Пульс; данные пропуска не считываются и не сохраняются.',
+                      'These are NFC connection details. They do not confirm that the device is Pulse; pass data is neither read nor saved.',
+                    ),
+                    style: TextStyle(
+                      color: context.palette.muted,
+                      fontSize: 13,
+                    ),
                   ),
-                  style: TextStyle(color: context.palette.muted, fontSize: 13),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -62,6 +62,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        flutterEngine.plugins.add(SessionRotation())
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "antiattendance/debug")
             .setMethodCallHandler { call, result ->
                 if (call.method != "snapshot") {
@@ -188,6 +189,21 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "antiattendance/nfc_pass").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "quickSave" -> {
+                        QuickPass.save(this, call.argument<String>("number")!!.toLong(), call.argument<Number>("until")!!.toLong())
+                        result.success(null)
+                    }
+                    "quickClear" -> {
+                        QuickPass.clear(this)
+                        result.success(null)
+                    }
+                    "quickOverlay" -> {
+                        if (!android.provider.Settings.canDrawOverlays(this)) {
+                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+                        }
+                        result.success(null)
+                    }
+                    "quickReady" -> result.success(QuickPass.read(this) != null)
                     "openNfcSettings" -> {
                         startActivity(Intent(android.provider.Settings.ACTION_NFC_SETTINGS))
                         result.success(null)
@@ -619,9 +635,7 @@ class MainActivity : FlutterActivity() {
             if (packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)) {
                 try { CardEmulation.getInstance(it).unsetPreferredService(this) } catch (_: Exception) { }
                 try {
-                    CardEmulation.getInstance(it).removeAidsForService(
-                        ComponentName(this, DigitalPassService::class.java), CardEmulation.CATEGORY_OTHER,
-                    )
+                    QuickPass.restoreRoute(this)
                 } catch (_: Exception) { }
             }
         }

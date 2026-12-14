@@ -1,7 +1,7 @@
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   for (final scale in [1.0, 1.5, 2.0]) {
@@ -43,9 +43,7 @@ void main() {
         final text = find.text(label);
         final surface = find.ancestor(
           of: text,
-          matching: label == 'Go\nlonger'
-              ? find.byType(TextButton)
-              : find.byType(AnimatedContainer),
+          matching: find.byType(TextButton),
         );
         expect(
           tester.getCenter(text).dx,

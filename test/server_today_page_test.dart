@@ -8,7 +8,7 @@ import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_sessions.dart';
 import 'package:antiattendance/server_today_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 

@@ -1,4 +1,3 @@
-import 'package:antiattendance/frontend/material_controls.dart';
 
 import 'dart:convert';
 
@@ -12,7 +11,7 @@ import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_profile_page.dart';
 import 'package:antiattendance/server_schedule_page.dart';
 import 'package:antiattendance/server_sessions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -181,7 +180,7 @@ void main() {
       ),
     );
     await settleNetwork(tester);
-    tester.widget<AaPicker>(find.byType(AaPicker)).onChanged!(1);
+    await tester.tap(find.byTooltip('Next day'));
     await tester.pumpAndSettle();
     expect(find.text('Other day class'), findsOneWidget);
     final pending = key.currentState!.refresh();
@@ -229,10 +228,14 @@ void main() {
       ),
     );
     await settleNetwork(tester);
-    await tester.tap(find.byTooltip('Next week'));
+    await tester.tap(find.byTooltip('Next day'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
     await settleNetwork(tester);
     expect(find.text('Week 0'), findsOneWidget);
-    await tester.tap(find.byTooltip('Next week'));
+    await tester.tap(find.byTooltip('Next day'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
     await settleNetwork(tester);
     expect(weeks, [0, 1, 1]);
     expect(find.text('Week 1'), findsOneWidget);

@@ -20,6 +20,7 @@ class AppAlertsJob : JobService() {
         loader.startInitialization(applicationContext)
         loader.ensureInitializationComplete(applicationContext, null)
         val worker = FlutterEngine(applicationContext)
+        worker.plugins.add(SessionRotation())
         engine = worker
         val alerts = AppAlertsChannel(this, revision)
         MethodChannel(worker.dartExecutor.binaryMessenger, "antiattendance/app_alerts").setMethodCallHandler { call, result ->

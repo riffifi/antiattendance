@@ -6,7 +6,7 @@ import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/main.dart';
 import 'package:antiattendance/nfc_pass.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -110,8 +110,6 @@ void main() {
         .onSelected(2);
     await tester.pumpAndSettle();
     calls.clear();
-    await tester.tap(find.byType(PopupMenuButton<int>));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();

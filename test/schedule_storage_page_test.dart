@@ -4,7 +4,7 @@ import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/schedule_storage_page.dart';
 import 'package:antiattendance/server_schedule_cache.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeCache extends ServerScheduleCache {

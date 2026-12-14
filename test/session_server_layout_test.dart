@@ -1,9 +1,10 @@
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
+import 'package:antiattendance/frontend/dashboard_card.dart';
 import 'package:antiattendance/server_sessions.dart';
 import 'package:antiattendance/session_server_page.dart';
 import 'package:antiattendance/session_server_sync.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,7 +47,13 @@ void main() {
         );
         await settleNetwork(tester);
         expect(find.text('aa.ytc-srv.org'), findsOneWidget);
-        expect(tester.getTopLeft(find.text('aa.ytc-srv.org')).dx, 24);
+        expect(
+          find.ancestor(
+            of: find.text('aa.ytc-srv.org'),
+            matching: find.byType(DashboardCard),
+          ),
+          findsOneWidget,
+        );
         expect(find.byType(CampusTextField), findsNothing);
         expect(find.text('Disconnect server'), findsNothing);
         final scrollable = find

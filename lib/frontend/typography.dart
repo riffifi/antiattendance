@@ -1,34 +1,31 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'flclashx/surface.dart';
+import 'flclashx/typography.dart';
 
 enum AaType {
-  display,
-  title,
-  heading,
-  value,
-  body,
-  label,
-  caption,
-  monoValue;
+  display(AppTextStyle.display, emphasized: true),
+  title(AppTextStyle.title1, emphasized: true),
+  heading(AppTextStyle.title2, emphasized: true),
+  value(AppTextStyle.headline),
+  body(AppTextStyle.subheadline),
+  label(AppTextStyle.footnote, emphasized: true),
+  caption(AppTextStyle.caption1),
+  monoValue(AppTextStyle.footnote);
 
-  TextStyle style({Color? color, double? weight}) {
-    final (size, defaultWeight) = switch (this) {
-      AaType.display => (48.0, 700.0),
-      AaType.title => (28.0, 700.0),
-      AaType.heading => (22.0, 650.0),
-      AaType.value => (18.0, 600.0),
-      AaType.body => (15.0, 400.0),
-      AaType.label => (13.0, 600.0),
-      AaType.caption => (12.0, 400.0),
-      AaType.monoValue => (14.0, 500.0),
-    };
-    return TextStyle(
-      fontFamily: this == AaType.monoValue ? 'GeistMono' : 'Geist',
-      fontSize: size,
-      height: 1.3,
-      fontVariations: [FontVariation.weight(weight ?? defaultWeight)],
-      color: color,
-    );
-  }
+  const AaType(this.token, {this.emphasized = false});
+
+  final AppTextStyle token;
+  final bool emphasized;
+
+  TextStyle style({Color? color, double? weight}) => TextStyle(
+    fontFamily: this == AaType.monoValue ? 'GeistMono' : null,
+    fontSize: token.size,
+    height: token.leading / token.size,
+    fontWeight: emphasized ? token.emphasizedWeight : token.weight,
+    fontVariations: weight == null ? null : [FontVariation.weight(weight)],
+    color: color,
+  );
 }
 
 class AaText extends StatelessWidget {
@@ -79,10 +76,10 @@ class AaAppearanceTokens {
   final ThemeData theme;
   ColorScheme get _scheme => theme.colorScheme;
   Color get accent => _scheme.primary;
-  Color get accentText => _scheme.primary;
+  Color get accentText => light ? _scheme.onPrimaryContainer : _scheme.primary;
   Color get onAccent => _scheme.onPrimary;
   Color get background => theme.scaffoldBackgroundColor;
-  Color get surface => _scheme.surfaceContainerLow;
+  Color get surface => SurfaceLevel.card.colorOf(_scheme);
   Color get foreground => _scheme.onSurface;
   Color get secondary => _scheme.onSurfaceVariant;
   Color get danger => _scheme.error;

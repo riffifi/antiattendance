@@ -1,7 +1,7 @@
 import 'dart:io';
-import 'dart:convert';
 
-import 'package:antiattendance/campus_design.dart';
+import 'package:antiattendance/frontend/flclashx/navigation_dock.dart';
+import 'package:antiattendance/server_qr_scanner.dart';
 
 import 'dart:ui' as ui;
 
@@ -9,11 +9,12 @@ import 'package:antiattendance/aa_id.dart';
 import 'package:antiattendance/app_settings.dart';
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/server_sessions.dart';
+import 'package:antiattendance/frontend/flclashx/popup.dart';
 import 'package:antiattendance/server_workspace.dart';
 import 'package:antiattendance/screen_navigation.dart';
 import 'package:antiattendance/server_today_page.dart';
 import 'package:antiattendance/server_api.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -80,12 +81,11 @@ void main() {
   if (Platform.environment.containsKey('SERVER_PREVIEW_DIR')) {
     setUpAll(() async {
       for (final (family, file) in [
-        ('Geist', 'Geist[wght].ttf'),
-        ('GeistMono', 'GeistMono[wght].ttf'),
+        ('Geist', 'font/Geist[wght].ttf'),
+        ('GeistMono', 'font/GeistMono[wght].ttf'),
+        ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
       ]) {
-        await (FontLoader(
-          family,
-        )..addFont(rootBundle.load('font/$file'))).load();
+        await (FontLoader(family)..addFont(rootBundle.load(file))).load();
       }
     });
   }
@@ -134,7 +134,12 @@ void main() {
             key: boundary,
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
-              theme: AppTheme.build(mode),
+              theme: Platform.environment.containsKey('SERVER_PREVIEW_DIR')
+                  ? AppTheme.build(mode).copyWith(
+                      textTheme: AppTheme.build(mode).textTheme
+                          .apply(fontFamily: 'Geist'),
+                    )
+                  : AppTheme.build(mode),
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: TextScaler.linear(scale)),
@@ -165,6 +170,16 @@ void main() {
           await settleNetwork(tester);
         }
         expect(find.text('Alex Morgan'), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, 'Scan QR code').hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .getSize(find.widgetWithText(FilledButton, 'Scan QR code'))
+              .width,
+          closeTo(tester.getSize(find.byType(FloatingNavigationBar)).width, .5),
+        );
         for (final (tab, label) in [
           'attendance',
           'schedule',
@@ -202,6 +217,76 @@ void main() {
       });
     }
   }
+
+  testWidgets('Settings remains available while Attendance is offline', (
+    tester,
+  ) async {
+    final client = SessionServerClient(
+      'https://aa.example',
+      client: MockClient(
+        (request) async => request.url.path == '/api/accounts'
+            ? response(nativeSnapshot())
+            : response({'detail': 'Unavailable'}, 503),
+      ),
+    );
+    addTearDown(client.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ServerWorkspace(
+          client: client,
+          settings: AppSettingsStore(),
+          onLanguageChanged: (_) {},
+          themeMode: AppThemeMode.light,
+          onThemeModeChanged: (_) {},
+        ),
+      ),
+    );
+    await settleNetwork(tester);
+    expect(find.text('Server unavailable'), findsOneWidget);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Account & sync'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Attendance keeps Scan QR visible when no class is open', (
+    tester,
+  ) async {
+    final client = SessionServerClient(
+      'https://aa.example',
+      client: MockClient(
+        (request) async => response(
+          request.url.path == '/api/accounts'
+              ? nativeSnapshot()
+              : {
+                  ...stateFixture(),
+                  'selected_lesson': null,
+                  'available_lessons': [],
+                },
+        ),
+      ),
+    );
+    addTearDown(client.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ServerWorkspace(
+          client: client,
+          settings: AppSettingsStore(),
+          onLanguageChanged: (_) {},
+          themeMode: AppThemeMode.light,
+          onThemeModeChanged: (_) {},
+        ),
+      ),
+    );
+    await settleNetwork(tester);
+    final scan = find.widgetWithText(FilledButton, 'Scan QR code');
+    expect(scan.hitTestable(), findsOneWidget);
+    expect(tester.widget<FilledButton>(scan).onPressed, isNull);
+    expect(find.text('No class available now'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('today keeps missing per-class cells as a dash', (tester) async {
     final client = SessionServerClient(
@@ -246,9 +331,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-    'attendance submission excludes selected people hidden by group filter',
+    'attendance scanner excludes selected people hidden by group filter',
     (tester) async {
-      Map<String, dynamic>? submitted;
       final data = stateFixture();
       (data['groups'] as List).add({'id': 43, 'name': 'Group B'});
       final friend = (data['people'] as List)[1] as Map;
@@ -262,14 +346,6 @@ void main() {
             return response(nativeSnapshot());
           }
           if (request.url.path == '/site/state') return response(data);
-          if (request.url.path == '/site/mark') {
-            submitted = jsonDecode(request.body) as Map<String, dynamic>;
-            return response({
-              'results': [
-                {'id': 'second', 'state': 'approved', 'message': 'Confirmed'},
-              ],
-            });
-          }
           throw StateError('Unexpected request ${request.url}');
         }),
       );
@@ -287,20 +363,22 @@ void main() {
         ),
       );
       await settleNetwork(tester);
+      final scan = find.widgetWithText(FilledButton, 'Scan QR code');
+      expect(scan.hitTestable(), findsOneWidget);
+      expect(tester.widget<FilledButton>(scan).onPressed, isNotNull);
       await tester.tap(find.text('All groups'));
       await tester.pumpAndSettle();
+      expect(find.byType(CommonPopupMenu), findsOneWidget);
       await tester.tap(find.text('Group B').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Paste'));
+      expect(find.byTooltip('Paste'), findsNothing);
+      await tester.tap(scan);
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(CampusTextField),
-        'https://attendance-app.mirea.ru/?token=lesson',
+      final scanner = tester.widget<ServerQrScanner>(
+        find.byType(ServerQrScanner),
       );
-      await tester.tap(find.text('Submit'));
-      await settleNetwork(tester);
-      expect(submitted?['account_ids'], ['second']);
-      expect(submitted?['lesson_start'], lesson['lesson_start']);
+      expect(scanner.people.map((person) => person['id']), ['second']);
+      expect(scanner.lessonStart, lesson['lesson_start']);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();

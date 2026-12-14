@@ -2,7 +2,7 @@ import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'campus_design.dart';
 import 'frontend/page_layout.dart';
@@ -58,103 +58,110 @@ class _StudySummaryPageState extends State<StudySummaryPage> {
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
     appBar: CampusAppBar(
       title: Text(tr(context, 'Итоги учебного дня', 'Study day summary')),
     ),
     body: CampusPageBody(
       child: _loading
           ? const Center(child: CampusProgress.compact())
-          : ListView(
-              padding: AaPageLayout.insets(context),
-              children: [
-                AaText(
-                  tr(
-                    context,
-                    'Сохранённые результаты AA и Пульса. Отсутствие результата не означает пропуск занятия.',
-                    'Saved results from AA and Pulse. Missing results are not absences.',
-                  ),
-                  role: AaType.caption,
-                  color: context.appearance.secondary,
-                ),
-                const SizedBox(height: 16),
-                if (_summary == null)
+          : TopBarScroll(
+              builder: (inset) => ListView(
+                padding: inset + AaPageLayout.insets(context),
+                children: [
                   AaText(
-                    _failed
-                        ? tr(
-                            context,
-                            'Не удалось загрузить итоги.',
-                            'Could not load the summary.',
-                          )
-                        : tr(
-                            context,
-                            'Итоги появятся после последнего занятия.',
-                            'The summary appears after the last class.',
-                          ),
-                  ),
-                if (_summary != null) ...[
-                  AaText('${_summary!['id']}', role: AaType.value, weight: 400),
-                  if (_summary!['updatedAt'] is int) ...[
-                    const SizedBox(height: 8),
-                    AaText(
-                      trf(
-                        context,
-                        'Результаты сохранены: {time}',
-                        'Results saved at {time}',
-                        {
-                          'time':
-                              '${MaterialLocalizations.of(context).formatShortDate(DateTime.fromMillisecondsSinceEpoch(_summary!['updatedAt'] as int))} ${TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch(_summary!['updatedAt'] as int)).format(context)}',
-                        },
-                      ),
-                      role: AaType.caption,
-                      color: context.appearance.secondary,
+                    tr(
+                      context,
+                      'Сохранённые результаты AA и Пульса. Отсутствие результата не означает пропуск занятия.',
+                      'Saved results from AA and Pulse. Missing results are not absences.',
                     ),
-                  ],
-                  const SizedBox(height: 12),
-                  for (final person in _summary!['people'] as List)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AaText(
-                            '${person['name']}',
-                            role: AaType.value,
-                            weight: 400,
-                          ),
-                          const SizedBox(height: 4),
-                          AaText(
-                            '${person['counts']}',
-                            role: AaType.monoValue,
-                            color: context.appearance.secondary,
-                          ),
-                          const SizedBox(height: 8),
-                          for (final line in person['lines'] as List)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: AaText('$line'),
+                    role: AaType.caption,
+                    color: context.appearance.secondary,
+                  ),
+                  const SizedBox(height: 16),
+                  if (_summary == null)
+                    AaText(
+                      _failed
+                          ? tr(
+                              context,
+                              'Не удалось загрузить итоги.',
+                              'Could not load the summary.',
+                            )
+                          : tr(
+                              context,
+                              'Итоги появятся после последнего занятия.',
+                              'The summary appears after the last class.',
                             ),
-                          if (person['sessionExpired'] == true ||
-                              person['sessionExpiresAt'] is int &&
-                                  (person['sessionExpiresAt'] as int) <=
-                                      (_summary!['at'] as int))
-                            AaText(
-                              tr(
-                                context,
-                                'Нужно войти снова',
-                                'Sign-in needed',
-                              ),
-                              color: context.appearance.danger,
-                            ),
-                        ],
+                    ),
+                  if (_summary != null) ...[
+                    AaText(
+                      '${_summary!['id']}',
+                      role: AaType.value,
+                      weight: 400,
+                    ),
+                    if (_summary!['updatedAt'] is int) ...[
+                      const SizedBox(height: 8),
+                      AaText(
+                        trf(
+                          context,
+                          'Результаты сохранены: {time}',
+                          'Results saved at {time}',
+                          {
+                            'time':
+                                '${MaterialLocalizations.of(context).formatShortDate(DateTime.fromMillisecondsSinceEpoch(_summary!['updatedAt'] as int))} ${TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch(_summary!['updatedAt'] as int)).format(context)}',
+                          },
+                        ),
+                        role: AaType.caption,
+                        color: context.appearance.secondary,
                       ),
+                    ],
+                    const SizedBox(height: 12),
+                    for (final person in _summary!['people'] as List)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AaText(
+                              '${person['name']}',
+                              role: AaType.value,
+                              weight: 400,
+                            ),
+                            const SizedBox(height: 4),
+                            AaText(
+                              '${person['counts']}',
+                              role: AaType.monoValue,
+                              color: context.appearance.secondary,
+                            ),
+                            const SizedBox(height: 8),
+                            for (final line in person['lines'] as List)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: AaText('$line'),
+                              ),
+                            if (person['sessionExpired'] == true ||
+                                person['sessionExpiresAt'] is int &&
+                                    (person['sessionExpiresAt'] as int) <=
+                                        (_summary!['at'] as int))
+                              AaText(
+                                tr(
+                                  context,
+                                  'Нужно войти снова',
+                                  'Sign-in needed',
+                                ),
+                                color: context.appearance.danger,
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  if (_failed)
+                    CampusButton.text(
+                      onPressed: _load,
+                      child: Text(tr(context, 'Повторить', 'Retry')),
                     ),
                 ],
-                if (_failed)
-                  CampusButton.text(
-                    onPressed: _load,
-                    child: Text(tr(context, 'Повторить', 'Retry')),
-                  ),
-              ],
+              ),
             ),
     ),
   );

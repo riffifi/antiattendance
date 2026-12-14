@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:antiattendance/aa_id.dart';
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
+import 'package:antiattendance/frontend/flclashx/surface.dart';
 import 'package:antiattendance/server_api.dart';
 import 'package:antiattendance/server_passes_page.dart';
 import 'package:antiattendance/server_sessions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -61,17 +62,11 @@ void main() {
         final fill = WidgetStateProperty.resolveAs(decoration.fillColor!, {
           if (!enabled) WidgetState.disabled,
         });
-        expect(
-          fill,
-          enabled ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
-        );
+        expect(fill, SurfaceLevel.card.colorOf(scheme));
         if (enabled) {
           expect(contrast(ink, fill), greaterThan(7));
           expect(decoration.prefixIconColor, scheme.onSurfaceVariant);
-          expect(
-            (decoration.focusedBorder! as OutlineInputBorder).borderSide.color,
-            scheme.primary,
-          );
+          expect(decoration.focusedBorder!.borderSide.color, scheme.primary);
         }
         if (mode != AppThemeMode.light) {
           expect(fill, isNot(Colors.white));

@@ -1,5 +1,5 @@
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'campus_design.dart';
 import 'frontend/page_layout.dart';
@@ -51,69 +51,72 @@ class _ScheduleStoragePageState extends State<ScheduleStoragePage> {
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
     appBar: CampusAppBar(
       title: Text(tr(context, 'Без сети', 'Offline schedules')),
     ),
-    body: ListView(
-      padding: AaPageLayout.insets(context),
-      children: [
-        AaText(
-          tr(
-            context,
-            'Сохранённые недели доступны без сети до 14 дней. Откройте расписание с доступом к сети, чтобы обновить его.',
-            'Saved weeks can be used offline for up to 14 days. Open the schedule online to refresh it.',
-          ),
-        ),
-        const SizedBox(height: 24),
-        SizedBox(
-          height: 20,
-          child: _busy ? const CampusProgress.compact() : null,
-        ),
-        if (_weeks != null)
-          Semantics(
-            liveRegion: true,
-            child: CampusValueTransition(
-              trf(
-                context,
-                'Сохранено недель: {count}',
-                'Saved weeks: {count}',
-                {'count': _weeks!},
-              ),
-              role: AaType.heading,
+    body: TopBarScroll(
+      builder: (inset) => ListView(
+        padding: inset + AaPageLayout.insets(context),
+        children: [
+          AaText(
+            tr(
+              context,
+              'Сохранённые недели доступны без сети до 14 дней. Откройте расписание с доступом к сети, чтобы обновить его.',
+              'Saved weeks can be used offline for up to 14 days. Open the schedule online to refresh it.',
             ),
           ),
-        const SizedBox(height: 24),
-        if (_error != null) ...[
-          AaText(_error!, color: context.appearance.danger),
-          const SizedBox(height: 12),
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 20,
+            child: _busy ? const CampusProgress.compact() : null,
+          ),
+          if (_weeks != null)
+            Semantics(
+              liveRegion: true,
+              child: CampusValueTransition(
+                trf(
+                  context,
+                  'Сохранено недель: {count}',
+                  'Saved weeks: {count}',
+                  {'count': _weeks!},
+                ),
+                role: AaType.heading,
+              ),
+            ),
+          const SizedBox(height: 24),
+          if (_error != null) ...[
+            AaText(_error!, color: context.appearance.danger),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CampusButton.text(
+                onPressed: _busy ? null : () => _load(),
+                child: Text(tr(context, 'Повторить', 'Retry')),
+              ),
+            ),
+          ],
           Align(
             alignment: Alignment.centerLeft,
-            child: CampusButton.text(
-              onPressed: _busy ? null : () => _load(),
-              child: Text(tr(context, 'Повторить', 'Retry')),
+            child: CampusButton.filled(
+              onPressed: _busy ? null : () => _load(clear: true),
+              child: Text(
+                tr(context, 'Очистить расписания', 'Clear saved schedules'),
+              ),
             ),
+          ),
+          const SizedBox(height: 16),
+          AaText(
+            tr(
+              context,
+              'Аккаунты, пропуска и настройки останутся. Сохранённые расписания всех групп будут удалены только с этого устройства.',
+              'Accounts, passes and settings stay in place. Saved schedules for all groups are removed only from this device.',
+            ),
+            role: AaType.caption,
+            color: context.appearance.secondary,
           ),
         ],
-        Align(
-          alignment: Alignment.centerLeft,
-          child: CampusButton.filled(
-            onPressed: _busy ? null : () => _load(clear: true),
-            child: Text(
-              tr(context, 'Очистить расписания', 'Clear saved schedules'),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        AaText(
-          tr(
-            context,
-            'Аккаунты, пропуска и настройки останутся. Сохранённые расписания всех групп будут удалены только с этого устройства.',
-            'Accounts, passes and settings stay in place. Saved schedules for all groups are removed only from this device.',
-          ),
-          role: AaType.caption,
-          color: context.appearance.secondary,
-        ),
-      ],
+      ),
     ),
   );
 }

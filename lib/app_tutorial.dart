@@ -1,13 +1,19 @@
+import 'frontend/ambient_background.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
+import 'frontend/flclashx/shape.dart';
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/chip.dart';
+import 'frontend/settings_view.dart';
 import 'app_haptics.dart';
 
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'campus_design.dart';
 import 'l10n.dart';
 import 'app_settings.dart';
 import 'app_theme.dart';
-import 'expressive.dart';
 
 /// A local, skippable introduction. It never signs in or submits attendance.
 class AppTutorial extends StatefulWidget {
@@ -71,37 +77,10 @@ class _AppTutorialState extends State<AppTutorial> {
     AppThemeMode.dark => tr(context, 'Тёмная', 'Dark'),
     AppThemeMode.amoled => tr(context, 'Чёрная (AMOLED)', 'Black (AMOLED)'),
   };
-  Future<void> _chooseLanguage() async {
+  Future<void> _chooseLanguage(String? value) async {
     if (_saving || _finishing) return;
     setState(() => _saving = true);
-    final choice = await showChoicePage<String>(
-      context,
-      title: tr(context, 'Язык приложения', 'App language'),
-      options: [
-        ChoiceOption(
-          value: 'system',
-          label: tr(context, 'Как на телефоне', 'Use phone language'),
-          selected: _language == null,
-        ),
-        for (final entry in languages.entries)
-          ChoiceOption(
-            value: entry.key,
-            label: entry.value,
-            selected: entry.key == _language,
-          ),
-      ],
-    );
-    if (!mounted) return;
-    if (choice == null) {
-      setState(() {
-        _saving = false;
-        _language = widget.language;
-      });
-      return;
-    }
-    setState(() => _saving = true);
     try {
-      final value = choice == 'system' ? null : choice;
       await _store.saveLanguage(value);
       if (mounted) {
         setState(() => _language = value);
@@ -123,29 +102,8 @@ class _AppTutorialState extends State<AppTutorial> {
     }
   }
 
-  Future<void> _chooseTheme() async {
+  Future<void> _chooseTheme(AppThemeMode mode) async {
     if (_saving || _finishing) return;
-    setState(() => _saving = true);
-    final mode = await showChoicePage<AppThemeMode>(
-      context,
-      title: tr(context, 'Оформление', 'Appearance'),
-      options: [
-        for (final mode in AppThemeMode.values)
-          ChoiceOption(
-            value: mode,
-            label: _themeLabel(mode),
-            selected: _theme == mode,
-          ),
-      ],
-    );
-    if (!mounted) return;
-    if (mode == null) {
-      setState(() {
-        _saving = false;
-        _theme = widget.themeMode;
-      });
-      return;
-    }
     setState(() => _saving = true);
     try {
       await _store.saveThemeMode(mode);
@@ -241,20 +199,21 @@ class _AppTutorialState extends State<AppTutorial> {
         tr(context, 'Расписание', 'Schedule'),
         tr(
           context,
-          'Проводите по экрану или заголовкам, чтобы менять раздел. В расписании выбирайте день, а нажатие на аудиторию откроет карту.',
-          'Swipe the screen or its headings to switch sections. Choose a day in Schedule; tap a room to open the map.',
+          'Выберите раздел на панели навигации. В расписании выберите день или нажмите на аудиторию, чтобы открыть карту.',
+          'Use the navigation dock to switch sections. Choose a day in Schedule or tap a room to open the map.',
         ),
       ),
       (
         tr(context, 'NFC-пропуска', 'NFC passes'),
         tr(
           context,
-          'Откройте пропуска и нажмите значок NFC внизу. Выберите один пропуск или очередь. Владелец выдаёт доступ; для прохода держите экран открытым, а телефон разблокированным. Три точки на панели раскрывают подписи команд.',
-          'Open Passes and tap NFC at the bottom. Choose one pass or a queue. The owner grants access; keep the screen open and the phone unlocked at the gate. The app bar’s three dots reveal command labels.',
+          'Быстрый проход по умолчанию использует ваш пропуск. Разблокируйте телефон у считывателя. Выбрать другой пропуск можно в настройках.',
+          'Quick scan uses your own pass by default. Unlock your phone at the reader. Choose another pass in Settings.',
         ),
       ),
     ];
     return CampusScaffold(
+      scrollBehind: true,
       appBar: CampusAppBar(
         title: _step == 0
             ? const Align(
@@ -271,122 +230,196 @@ class _AppTutorialState extends State<AppTutorial> {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-            child: Semantics(
-              liveRegion: true,
-              child: AaText(
-                '${_step + 1} / ${steps.length}',
-                role: AaType.caption,
-                color: context.appearance.secondary,
-              ),
+      bottomNavigationBar: ColoredBox(
+        color: context.appearance.background,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+            child: Wrap(
+              alignment: _step == 0
+                  ? WrapAlignment.end
+                  : WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                if (_step > 0)
+                  CampusButton.text(
+                    onPressed: _finishing || _saving
+                        ? null
+                        : () => _pages.previousPage(
+                            duration: context.appearance.duration(context, 180),
+                            curve: Curves.easeOutCubic,
+                          ),
+                    child: Text(tr(context, 'Назад', 'Back')),
+                  ),
+                CampusButton.filled(
+                  onPressed: _finishing || _saving
+                      ? null
+                      : _step == steps.length - 1
+                      ? _finish
+                      : () => _pages.nextPage(
+                          duration: context.appearance.duration(context, 180),
+                          curve: Curves.easeOutCubic,
+                        ),
+                  child: Text(
+                    _step == steps.length - 1
+                        ? tr(context, 'Начать', 'Get started')
+                        : tr(context, 'Далее', 'Continue'),
+                  ),
+                ),
+              ],
             ),
           ),
-          Expanded(
-            child: PageView.builder(
-              controller: _pages,
-              itemCount: steps.length,
-              onPageChanged: (index) => setState(() => _step = index),
-              itemBuilder: (context, i) => ListView(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                children: [
-                  AaText(steps[i].$1.toLowerCase(), role: AaType.title),
-                  const SizedBox(height: 24),
-                  AaText(steps[i].$2),
-                  if (i == 0) ...[
-                    const SizedBox(height: 24),
-                    CampusListItem(
-                      key: const ValueKey('oobe-language'),
-                      navigation: true,
-                      headline: tr(context, 'Язык приложения', 'App language'),
-                      supportingText:
-                          languages[_language] ??
-                          tr(context, 'Как на телефоне', 'Use phone language'),
-                      onTap: _saving ? null : _chooseLanguage,
-                    ),
-                    CampusListItem(
-                      key: const ValueKey('oobe-theme'),
-                      navigation: true,
-                      headline: tr(context, 'Тема', 'Theme'),
-                      supportingText: _themeLabel(_theme),
-                      onTap: _saving ? null : _chooseTheme,
-                    ),
-                    CampusListItem(
-                      headline: tr(
-                        context,
-                        'Звуки интерфейса',
-                        'Interface sounds',
-                      ),
-                      onTap: _saving ? null : () => _setSounds(!_sounds),
-                      trailing: CampusSwitch(
-                        label: tr(
-                          context,
-                          'Звуки интерфейса',
-                          'Interface sounds',
+        ),
+      ),
+      body: AmbientBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < steps.length; i++)
+                        Expanded(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            height: 5,
+                            margin: const EdgeInsetsDirectional.only(end: 4),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(4),
+                              color: i <= _step
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                            ),
+                          ),
                         ),
-                        value: _sounds,
-                        onChanged: _saving ? null : _setSounds,
-                      ),
-                    ),
-                  ],
-                  ColoredBox(
-                    color: context.appearance.background,
-                    child: SafeArea(
-                      top: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-                        child: Wrap(
-                          alignment: _step == 0
-                              ? WrapAlignment.end
-                              : WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 16,
-                          runSpacing: 8,
+                      const SizedBox(width: 8),
+                      CommonChip(label: '${_step + 1} / ${steps.length}'),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _pages,
+                  itemCount: steps.length,
+                  onPageChanged: (index) => setState(() => _step = index),
+                  itemBuilder: (context, i) => ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                    children: [
+                      DashboardCard(
+                        radius: AppRadius.xl,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (_step > 0)
-                              CampusButton.text(
-                                onPressed: _finishing || _saving
-                                    ? null
-                                    : () => _pages.previousPage(
-                                        duration: context.appearance.duration(
-                                          context,
-                                          180,
-                                        ),
-                                        curve: Curves.easeOutCubic,
-                                      ),
-                                child: Text(tr(context, 'Назад', 'Back')),
+                            DecoratedBox(
+                              decoration: ShapeDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer,
+                                shape: AppShape.lg,
                               ),
-                            CampusButton.filled(
-                              onPressed: _finishing || _saving
-                                  ? null
-                                  : _step == steps.length - 1
-                                  ? _finish
-                                  : () => _pages.nextPage(
-                                      duration: context.appearance.duration(
-                                        context,
-                                        180,
-                                      ),
-                                      curve: Curves.easeOutCubic,
-                                    ),
-                              child: Text(
-                                _step == steps.length - 1
-                                    ? tr(context, 'Начать', 'Get started')
-                                    : tr(context, 'Далее', 'Continue'),
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: GlyphIcon(
+                                  const [
+                                    AppGlyphs.settings,
+                                    AppGlyphs.key,
+                                    AppGlyphs.qrCode,
+                                    AppGlyphs.clock,
+                                    AppGlyphs.devices,
+                                  ][i],
+                                  size: 44,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimaryContainer,
+                                ),
                               ),
+                            ),
+                            const SizedBox(height: 16),
+                            AaText(steps[i].$1, role: AaType.title),
+                            const SizedBox(height: 8),
+                            AaText(
+                              steps[i].$2,
+                              color: context.appearance.secondary,
                             ),
                           ],
                         ),
                       ),
-                    ),
+                      if (i == 0) ...[
+                        const SizedBox(height: 24),
+                        DashboardCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              SettingsChoiceRow<String?>(
+                                key: const ValueKey('oobe-language'),
+                                title: tr(
+                                  context,
+                                  'Язык приложения',
+                                  'App language',
+                                ),
+                                value: _language,
+                                options: {
+                                  null: tr(
+                                    context,
+                                    'Как на телефоне',
+                                    'Use phone language',
+                                  ),
+                                  ...languages,
+                                },
+                                onChanged: _saving ? null : _chooseLanguage,
+                              ),
+                              SettingsChoiceRow<AppThemeMode>(
+                                key: const ValueKey('oobe-theme'),
+                                title: tr(context, 'Тема', 'Theme'),
+                                value: _theme,
+                                options: {
+                                  for (final mode in AppThemeMode.values)
+                                    mode: _themeLabel(mode),
+                                },
+                                onChanged: _saving ? null : _chooseTheme,
+                              ),
+                              CampusListItem(
+                                showDivider: false,
+                                headline: tr(
+                                  context,
+                                  'Звуки интерфейса',
+                                  'Interface sounds',
+                                ),
+                                onTap: _saving
+                                    ? null
+                                    : () => _setSounds(!_sounds),
+                                trailing: CampusSwitch(
+                                  label: tr(
+                                    context,
+                                    'Звуки интерфейса',
+                                    'Interface sounds',
+                                  ),
+                                  value: _sounds,
+                                  onChanged: _saving ? null : _setSounds,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

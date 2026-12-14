@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/campus_maps_page.dart';

@@ -276,8 +276,48 @@ class SessionServerClient {
     return {'authorization': 'Bearer ${await AaId.accessToken()}'};
   }
 
+  Future<http.StreamedResponse> _sendAuthorized(
+    http.Request request,
+    Duration timeout, {
+    required bool read,
+    bool rpc = false,
+  }) async {
+    final identity = AaId.session;
+    final response = await _http.send(request).timeout(timeout);
+    if (read &&
+        identity != null &&
+        response.statusCode == 401 &&
+        response.headers['x-aaid-required'] == '1' &&
+        request.headers['authorization'] == 'Bearer ${identity.accessToken}') {
+      await response.stream.listen((_) {}).cancel();
+      await AaId.rejected(authorization: request.headers['authorization']);
+      final next = AaId.session;
+      if (next != null &&
+          next.userId == identity.userId &&
+          next.sessionId == identity.sessionId &&
+          next.accessToken != identity.accessToken) {
+        final retry = http.Request(request.method, request.url)
+          ..followRedirects = false
+          ..headers.addAll(request.headers)
+          ..headers['authorization'] = 'Bearer ${next.accessToken}'
+          ..bodyBytes = request.bodyBytes;
+        final result = await _http.send(retry).timeout(timeout);
+        if (result.statusCode != 401 ||
+            result.headers['x-aaid-required'] != '1') {
+          return result;
+        }
+        await result.stream.listen((_) {}).cancel();
+      }
+      if (rpc) throw http.ClientException('Could not renew AA ID.');
+      throw const SessionServerException('Could not renew AA ID.', status: 401);
+    }
+    await _checkAaId(response, request: request, rpc: rpc);
+    return response;
+  }
+
   Future<void> _checkAaId(
     http.StreamedResponse response, {
+    required http.Request request,
     bool rpc = false,
   }) async {
     if (response.statusCode != 401 ||
@@ -285,7 +325,8 @@ class SessionServerClient {
       return;
     }
     await response.stream.listen((_) {}).cancel();
-    await AaId.rejected();
+    final sent = request.headers['authorization'];
+    if (sent != null) await AaId.rejected(authorization: sent);
     if (rpc) {
       throw http.ClientException('Sign in to AA ID to use the session server.');
     }
@@ -309,8 +350,11 @@ class SessionServerClient {
         ...await _aaIdHeaders(),
       });
     if (body != null) request.body = jsonEncode(body);
-    final response = await _http.send(request).timeout(timeout);
-    await _checkAaId(response);
+    final response = await _sendAuthorized(
+      request,
+      timeout,
+      read: method == 'GET',
+    );
     final bytes = BytesBuilder(copy: false);
     await for (final part in response.stream.timeout(timeout)) {
       if (part.length + bytes.length > 1024 * 1024) {
@@ -509,6 +553,29 @@ class SessionServerClient {
     );
   }
 
+  Future<http.StreamedResponse> studentService(
+    String operation,
+    List<int> frame,
+  ) async {
+    final request =
+        http.Request(
+            'POST',
+            _url('/api/me/services/${Uri.encodeComponent(operation)}'),
+          )
+          ..followRedirects = false
+          ..headers.addAll({
+            'content-type': 'application/grpc-web+proto',
+            ...await _aaIdHeaders(),
+          })
+          ..bodyBytes = frame;
+    return _sendAuthorized(
+      request,
+      const Duration(seconds: 120),
+      read: operation.startsWith('Get'),
+      rpc: true,
+    );
+  }
+
   Future<http.StreamedResponse> proxy(
     String id,
     String method,
@@ -531,7 +598,7 @@ class SessionServerClient {
     final response = await (transport ?? _http)
         .send(request)
         .timeout(const Duration(seconds: 20));
-    await _checkAaId(response, rpc: true);
+    await _checkAaId(response, request: request, rpc: true);
     if (response.headers['x-pass-test-invalid'] == '1') {
       await disablePassTesting();
       ServerSessions.notify();

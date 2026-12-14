@@ -2,7 +2,7 @@ import 'campus_design.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'accounts.dart';
 import 'l10n.dart';
@@ -61,6 +61,7 @@ class _NearbyReceivePageState extends State<NearbyReceivePage> {
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
     appBar: CampusAppBar(
       title: Text(tr(context, 'Получить рядом', 'Receive nearby')),
       automaticallyImplyLeading: true,
@@ -70,112 +71,118 @@ class _NearbyReceivePageState extends State<NearbyReceivePage> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: _failed
-                ? SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+          child: TopBarScroll(
+            builder: (inset) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: _failed
+                  ? SingleChildScrollView(
+                      padding: inset + const EdgeInsets.symmetric(vertical: 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            tr(
+                              context,
+                              'Не удалось начать передачу. Проверьте Wi‑Fi и доступ к локальной сети.',
+                              'Could not start receiving. Check Wi‑Fi and local network permission.',
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          CampusButton.text(
+                            onPressed: _retry,
+                            child: Text(tr(context, 'Повторить', 'Retry')),
+                          ),
+                        ],
+                      ),
+                    )
+                  : _incoming != null
+                  ? ListView(
+                      padding: inset + const EdgeInsets.symmetric(vertical: 24),
                       children: [
+                        Text(
+                          tr(context, 'Получены сессии', 'Sessions received'),
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
                           tr(
                             context,
-                            'Не удалось начать передачу. Проверьте Wi‑Fi и доступ к локальной сети.',
-                            'Could not start receiving. Check Wi‑Fi and local network permission.',
+                            'Проверьте аккаунты перед импортом.',
+                            'Review the accounts before importing.',
                           ),
                         ),
                         const SizedBox(height: 16),
+                        for (final account in _incoming!)
+                          CampusListItem(headline: (account.label)),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: CampusButton.filled(
+                            onPressed: () =>
+                                Navigator.of(context).pop(_incoming),
+                            child: Text(tr(context, 'Импортировать', 'Import')),
+                          ),
+                        ),
                         CampusButton.text(
-                          onPressed: _retry,
-                          child: Text(tr(context, 'Повторить', 'Retry')),
+                          onPressed: () {
+                            _receiver.clearPending();
+                            setState(() => _incoming = null);
+                          },
+                          child: Text(tr(context, 'Отклонить', 'Decline')),
                         ),
                       ],
-                    ),
-                  )
-                : _incoming != null
-                ? ListView(
-                    children: [
-                      Text(
-                        tr(context, 'Получены сессии', 'Sessions received'),
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        tr(
-                          context,
-                          'Проверьте аккаунты перед импортом.',
-                          'Review the accounts before importing.',
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      for (final account in _incoming!)
-                        CampusListItem(headline: (account.label)),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: CampusButton.filled(
-                          onPressed: () => Navigator.of(context).pop(_incoming),
-                          child: Text(tr(context, 'Импортировать', 'Import')),
-                        ),
-                      ),
-                      CampusButton.text(
-                        onPressed: () {
-                          _receiver.clearPending();
-                          setState(() => _incoming = null);
-                        },
-                        child: Text(tr(context, 'Отклонить', 'Decline')),
-                      ),
-                    ],
-                  )
-                : SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _ready
-                              ? tr(
-                                  context,
-                                  'Ждём отправителя',
-                                  'Waiting for sender',
-                                )
-                              : tr(
-                                  context,
-                                  'Готовим соединение…',
-                                  'Starting receiver…',
-                                ),
-                          style: const TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w400,
-                          ),
-                          textAlign: TextAlign.left,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          tr(
-                            context,
-                            'Оба телефона должны быть в одной Wi‑Fi сети. На телефоне отправителя выберите это устройство и проверьте код.',
-                            'Both phones must be on the same Wi‑Fi network. Select this device on the sender and check the code.',
-                          ),
-                          textAlign: TextAlign.left,
-                        ),
-                        const SizedBox(height: 20),
-                        if (_ready)
-                          SelectableText(
-                            _receiver.code!,
+                    )
+                  : SingleChildScrollView(
+                      padding: inset + const EdgeInsets.symmetric(vertical: 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _ready
+                                ? tr(
+                                    context,
+                                    'Ждём отправителя',
+                                    'Waiting for sender',
+                                  )
+                                : tr(
+                                    context,
+                                    'Готовим соединение…',
+                                    'Starting receiver…',
+                                  ),
                             style: const TextStyle(
-                              fontSize: 34,
+                              fontSize: 23,
                               fontWeight: FontWeight.w400,
-                              letterSpacing: 4,
                             ),
-                          )
-                        else
-                          const CampusProgress.compact(),
-                      ],
+                            textAlign: TextAlign.left,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            tr(
+                              context,
+                              'Оба телефона должны быть в одной Wi‑Fi сети. На телефоне отправителя выберите это устройство и проверьте код.',
+                              'Both phones must be on the same Wi‑Fi network. Select this device on the sender and check the code.',
+                            ),
+                            textAlign: TextAlign.left,
+                          ),
+                          const SizedBox(height: 20),
+                          if (_ready)
+                            SelectableText(
+                              _receiver.code!,
+                              style: const TextStyle(
+                                fontSize: 34,
+                                fontWeight: FontWeight.w400,
+                                letterSpacing: 4,
+                              ),
+                            )
+                          else
+                            const CampusProgress.compact(),
+                        ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

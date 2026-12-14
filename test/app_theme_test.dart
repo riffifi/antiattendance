@@ -1,5 +1,5 @@
 import 'package:antiattendance/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double contrast(Color a, Color b) {
@@ -11,6 +11,19 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
+  test('every accent stays readable in all appearances', () {
+    for (final mode in AppThemeMode.values) {
+      for (final accent in AppAccent.values) {
+        final scheme = AppTheme.build(mode, accent: accent).colorScheme;
+        expect(scheme.primary, accent.color);
+        expect(
+          contrast(scheme.primary, scheme.onPrimary),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    }
+  });
+
   test('AMOLED uses a black canvas with visible tonal controls', () {
     final dark = AppTheme.build(AppThemeMode.dark);
     final amoled = AppTheme.build(AppThemeMode.amoled);

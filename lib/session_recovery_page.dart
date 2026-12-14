@@ -2,7 +2,7 @@ import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'accounts.dart';
 import 'app_theme.dart';
@@ -290,6 +290,7 @@ class _SessionRecoveryPageState extends State<SessionRecoveryPage> {
         .where((a) => _states[a.id] == SessionCheckState.valid)
         .length;
     return CampusScaffold(
+      scrollBehind: true,
       appBar: CampusAppBar(
         title: Text(tr(context, 'Восстановить вход', 'Restore sessions')),
       ),
@@ -297,104 +298,108 @@ class _SessionRecoveryPageState extends State<SessionRecoveryPage> {
         child: Column(
           children: [
             Expanded(
-              child: CustomScrollView(
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AaText(
-                            trf(
-                              context,
-                              'Готовы: {valid} · Требуют входа: {expired}',
-                              'Ready: {valid} · Need sign-in: {expired}',
-                              {'valid': valid, 'expired': expired},
+              child: TopBarScroll(
+                builder: (inset) => CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: inset + const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AaText(
+                              trf(
+                                context,
+                                'Готовы: {valid} · Требуют входа: {expired}',
+                                'Ready: {valid} · Need sign-in: {expired}',
+                                {'valid': valid, 'expired': expired},
+                              ),
+                              role: AaType.value,
+                              weight: 400,
                             ),
-                            role: AaType.value,
-                            weight: 400,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            tr(
-                              context,
-                              'Проверим выбранные аккаунты и восстановим только истёкшие сессии. Имена, группы и история сохранятся. Закройте вход, чтобы пропустить владельца. При необходимости NFC-пропуск подключается отдельно.',
-                              'Check selected accounts and restore only expired sessions. Names, groups, and history stay saved. Close a login to skip its owner. NFC passes are enrolled separately when needed.',
+                            const SizedBox(height: 8),
+                            Text(
+                              tr(
+                                context,
+                                'Проверим выбранные аккаунты и восстановим только истёкшие сессии. Имена, группы и история сохранятся. Закройте вход, чтобы пропустить владельца. При необходимости NFC-пропуск подключается отдельно.',
+                                'Check selected accounts and restore only expired sessions. Names, groups, and history stay saved. Close a login to skip its owner. NFC passes are enrolled separately when needed.',
+                              ),
+                              style: TextStyle(color: context.palette.muted),
                             ),
-                            style: TextStyle(color: context.palette.muted),
-                          ),
-                          if (_busy) ...[
-                            const SizedBox(height: 12),
-                            const CampusProgress.linear(),
-                          ],
-                          if (_error != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 12),
-                              child: Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  _error!,
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.error,
+                            if (_busy) ...[
+                              const SizedBox(height: 12),
+                              const CampusProgress.linear(),
+                            ],
+                            if (_error != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _error!,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    sliver: SliverList.builder(
-                      itemCount: _accounts.length,
-                      itemBuilder: (context, index) {
-                        final account = _accounts[index];
-                        final state = _states[account.id];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: CampusListItem(
-                            headline: account.label,
-                            supportingText:
-                                '${account.groupName == null ? '' : '${account.groupName}\n'}${_status(account)}',
-                            trailing: state == SessionCheckState.expired
-                                ? CampusButton.text(
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _restoreOne(account),
-                                    child: Text(
-                                      tr(
-                                        context,
-                                        'Войти снова',
-                                        'Sign in again',
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      sliver: SliverList.builder(
+                        itemCount: _accounts.length,
+                        itemBuilder: (context, index) {
+                          final account = _accounts[index];
+                          final state = _states[account.id];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: CampusListItem(
+                              headline: account.label,
+                              supportingText:
+                                  '${account.groupName == null ? '' : '${account.groupName}\n'}${_status(account)}',
+                              trailing: state == SessionCheckState.expired
+                                  ? CampusButton.text(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _restoreOne(account),
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'Войти снова',
+                                          'Sign in again',
+                                        ),
                                       ),
-                                    ),
-                                  )
-                                : state != SessionCheckState.valid &&
-                                      !_checking.contains(account.id)
-                                ? CampusButton.text(
-                                    onPressed: _busy
-                                        ? null
-                                        : () async {
-                                            setState(() => _busy = true);
-                                            await _check(account);
-                                            if (mounted) {
-                                              setState(() => _busy = false);
-                                            }
-                                          },
-                                    child: Text(
-                                      tr(context, 'Повторить', 'Retry'),
-                                    ),
-                                  )
-                                : null,
-                            selected: account.id == _activeId,
-                          ),
-                        );
-                      },
+                                    )
+                                  : state != SessionCheckState.valid &&
+                                        !_checking.contains(account.id)
+                                  ? CampusButton.text(
+                                      onPressed: _busy
+                                          ? null
+                                          : () async {
+                                              setState(() => _busy = true);
+                                              await _check(account);
+                                              if (mounted) {
+                                                setState(() => _busy = false);
+                                              }
+                                            },
+                                      child: Text(
+                                        tr(context, 'Повторить', 'Retry'),
+                                      ),
+                                    )
+                                  : null,
+                              selected: account.id == _activeId,
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             Padding(

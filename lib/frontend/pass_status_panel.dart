@@ -1,8 +1,11 @@
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../campus_design.dart';
 import '../l10n.dart';
+import 'flclashx/chip.dart';
+import 'flclashx/frosted_surface.dart';
+import 'flclashx/shape.dart';
 
 /// Describes the pass being presented; never owns or starts the NFC service.
 class PassStatusPanel extends StatelessWidget {
@@ -74,61 +77,59 @@ class PassStatusPanel extends StatelessWidget {
           );
     return Semantics(
       liveRegion: running,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 10),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: FrostedSurface(
+          radius: AppRadius.xl,
           color: running
               ? Theme.of(context).colorScheme.secondaryContainer
               : t.surface,
-          borderRadius: BorderRadius.circular(26),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CampusValueTransition(
-              title,
-              role: AaType.caption,
-              color: t.secondary,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CommonChip(label: title),
+                if (hasPasses || running) ...[
+                  const SizedBox(height: 12),
+                  CampusValueTransition(
+                    running
+                        ? accountLabel ?? '—'
+                        : single
+                        ? accountLabel ??
+                              tr(context, 'Выберите пропуск', 'Choose a pass')
+                        : selectedCount == 1
+                        ? tr(context, 'Выбран 1 пропуск', '1 pass selected')
+                        : trf(
+                            context,
+                            'Выбрано пропусков: {count}',
+                            '{count} passes selected',
+                            {'count': selectedCount},
+                          ),
+                    role: AaType.heading,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                AaText(detail, role: AaType.caption, color: t.secondary),
+                if (running && !single) ...[
+                  const SizedBox(height: 16),
+                  CampusProgress.linear(
+                    value: total == 0 ? 0 : (presented / total).clamp(0, 1),
+                  ),
+                  const SizedBox(height: 8),
+                  AaText(
+                    trf(
+                      context,
+                      'Предъявлено: {count} из {total}',
+                      'Presented: {count} of {total}',
+                      {'count': presented, 'total': total},
+                    ),
+                    role: AaType.caption,
+                  ),
+                ],
+              ],
             ),
-            if (hasPasses || running) ...[
-              const SizedBox(height: 12),
-              CampusValueTransition(
-                running
-                    ? accountLabel ?? '—'
-                    : single
-                    ? accountLabel ??
-                          tr(context, 'Выберите пропуск', 'Choose a pass')
-                    : selectedCount == 1
-                    ? tr(context, 'Выбран 1 пропуск', '1 pass selected')
-                    : trf(
-                        context,
-                        'Выбрано пропусков: {count}',
-                        '{count} passes selected',
-                        {'count': selectedCount},
-                      ),
-                role: AaType.heading,
-              ),
-            ],
-            const SizedBox(height: 12),
-            AaText(detail, role: AaType.caption, color: t.secondary),
-            if (running && !single) ...[
-              const SizedBox(height: 16),
-              CampusProgress.linear(
-                value: total == 0 ? 0 : (presented / total).clamp(0, 1),
-              ),
-              const SizedBox(height: 8),
-              AaText(
-                trf(
-                  context,
-                  'Предъявлено: {count} из {total}',
-                  'Presented: {count} of {total}',
-                  {'count': presented, 'total': total},
-                ),
-                role: AaType.caption,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

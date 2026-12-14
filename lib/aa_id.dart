@@ -1,3 +1,5 @@
+import 'quick_pass.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -142,6 +144,16 @@ class AaIdClient {
       bytes.add(part);
     }
     if (response.statusCode != 200) {
+      // A proxy sign-in page or network filter is not an AA ID revocation.
+      if (path == 'v1/auth/refresh' &&
+          (response.statusCode == 401 || response.statusCode == 403)) {
+        final body = jsonDecode(utf8.decode(bytes.takeBytes()));
+        if (body is! Map || body['detail'] is! String) {
+          throw const AaIdException(
+            'Unexpected response while refreshing AA ID.',
+          );
+        }
+      }
       throw AaIdException(
         'AA ID returned HTTP ${response.statusCode}.',
         status: response.statusCode,
@@ -295,6 +307,7 @@ abstract final class AaId {
   }
 
   static Future<void> acceptLogin(String address, AaIdSession grant) async {
+    if (session?.userId != grant.userId) await QuickPass.choose(null);
     url = AaIdClient.validateAddress(address).toString();
     await _storage.write(key: _urlKey, value: url);
     await _save(grant);
@@ -350,11 +363,56 @@ abstract final class AaId {
     return _refreshing = work;
   }
 
+  static const _rotation = MethodChannel('antiattendance/session_rotation');
+
+  static Future<AaIdSession?> _persisted() async {
+    final raw = await _storage.read(key: _sessionKey);
+    if (raw == null) return null;
+    return AaIdSession.fromServer(jsonDecode(raw) as Map<String, dynamic>);
+  }
+
   static Future<String> _refresh(AaIdSession current) async {
+    var locked = false;
+    try {
+      // The alert worker and widget each have a separate Dart isolate.
+      // Reading before acquiring would allow two engines to reuse one token.
+      if (Platform.isAndroid) {
+        locked = await _rotation.invokeMethod<bool>('acquire') == true;
+        if (!locked) throw const AaIdException('Session busy.');
+      }
+      final saved = await _persisted();
+      if (!identical(session, current) ||
+          saved == null ||
+          saved.sessionId != current.sessionId ||
+          saved.userId != current.userId) {
+        if (identical(session, current)) {
+          session = null;
+          _changes.add(null);
+        }
+        throw const AaIdException('Session changed.', status: 401);
+      }
+      if (saved.refreshToken != current.refreshToken) {
+        session = saved;
+        _changes.add(null);
+        if (saved.accessExpiresAt.isAfter(
+          DateTime.now().add(const Duration(seconds: 60)),
+        )) {
+          return saved.accessToken;
+        }
+      }
+      return await _rotate(session!);
+    } finally {
+      if (locked) await _rotation.invokeMethod<void>('release');
+    }
+  }
+
+  static Future<String> _rotate(AaIdSession current) async {
     final api = client();
     try {
       final next = await api.refresh(current.refreshToken);
-      if (!identical(session, current)) {
+      final saved = await _persisted();
+      if (!identical(session, current) ||
+          saved?.refreshToken != current.refreshToken) {
         throw const AaIdException(
           'Session changed. Sign in again.',
           status: 401,
@@ -363,8 +421,9 @@ abstract final class AaId {
       await _save(next);
       return next.accessToken;
     } on AaIdException catch (error) {
-      if (identical(session, current) &&
-          (error.status == 401 || error.status == 403)) {
+      if ((error.status == 401 || error.status == 403) &&
+          (await _persisted())?.refreshToken == current.refreshToken &&
+          identical(session, current)) {
         await _forget(expired: true);
       }
       rethrow;
@@ -374,9 +433,13 @@ abstract final class AaId {
   }
 
   /// Called when a service rejects the token as no longer valid.
-  static Future<void> rejected() async {
+  static Future<void> rejected({String? authorization}) async {
     final current = session;
     if (current == null) return;
+    if (authorization != null &&
+        authorization != 'Bearer ${current.accessToken}') {
+      return;
+    }
     // An access token can be rejected after revocation; refreshing tells which.
     try {
       await _refreshFor(current);
@@ -422,6 +485,7 @@ abstract final class AaId {
 
   static Future<void> _forget({bool expired = false}) async {
     session = null;
+    await QuickPass.clear();
     _refreshing = null;
     _refreshSession = null;
     await _storage.delete(key: _sessionKey);

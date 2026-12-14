@@ -5,7 +5,7 @@ import 'app_haptics.dart';
 import 'frontend/page_layout.dart';
 import 'l10n.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<T?> showExpressiveDialog<T>({
   required BuildContext context,
@@ -95,35 +95,41 @@ Future<T?> showChoicePage<T>(
   return Navigator.of(context).push<T>(
     MaterialPageRoute(
       builder: (context) => CampusScaffold(
+        scrollBehind: true,
         appBar: CampusAppBar(title: Text(title.toLowerCase())),
-        body: ListView(
-          padding: AaPageLayout.insets(context),
-          children: [
-            if (detail != null) ...[AaText(detail), const SizedBox(height: 12)],
-            for (final option in options)
-              CampusListItem(
-                showDivider: false,
-                headline: option.label,
-                supportingText: option.supporting,
-                trailing: option.selected
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 20,
-                        color: context.appearance.accent,
-                      )
-                    : null,
-                onTap: option.enabled
-                    ? () {
-                        if (choosing ||
-                            ModalRoute.of(context)?.isCurrent == false) {
-                          return;
+        body: TopBarScroll(
+          builder: (inset) => ListView(
+            padding: inset + AaPageLayout.insets(context),
+            children: [
+              if (detail != null) ...[
+                AaText(detail),
+                const SizedBox(height: 12),
+              ],
+              for (final option in options)
+                CampusListItem(
+                  showDivider: false,
+                  headline: option.label,
+                  supportingText: option.supporting,
+                  trailing: option.selected
+                      ? Icon(
+                          Icons.check_rounded,
+                          size: 20,
+                          color: context.appearance.accent,
+                        )
+                      : null,
+                  onTap: option.enabled
+                      ? () {
+                          if (choosing ||
+                              ModalRoute.of(context)?.isCurrent == false) {
+                            return;
+                          }
+                          choosing = true;
+                          Navigator.pop(context, option.value);
                         }
-                        choosing = true;
-                        Navigator.pop(context, option.value);
-                      }
-                    : null,
-              ),
-          ],
+                      : null,
+                ),
+            ],
+          ),
         ),
       ),
     ),

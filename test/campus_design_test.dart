@@ -3,7 +3,6 @@ import 'package:antiattendance/screen_navigation.dart';
 
 import 'frontend_test_helpers.dart';
 
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:antiattendance/l10n.dart';
 import 'package:antiattendance/update_service.dart';
 import 'package:antiattendance/updates_page.dart';
@@ -22,7 +21,7 @@ import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/attendance_log.dart';
 import 'package:antiattendance/campus_design.dart';
 import 'package:antiattendance/main.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';

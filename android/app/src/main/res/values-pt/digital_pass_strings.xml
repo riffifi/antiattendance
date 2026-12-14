@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="digital_pass_description">Teste de passes universitários</string>
+    <string name="quick_pass_sent">NFC · Passe apresentado</string>
 </resources>

@@ -1,13 +1,17 @@
-import 'package:antiattendance/frontend/material_controls.dart';
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'campus_design.dart';
 import 'aa_id.dart';
 import 'server_sessions.dart';
 import 'server_schedule_cache.dart';
 import 'campus_maps_page.dart';
-import 'frontend/command_bar.dart';
+import 'frontend/flclashx/button.dart';
+import 'frontend/flclashx/chip.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
+import 'frontend/flclashx/shape.dart';
+import 'frontend/dashboard_card.dart';
 import 'frontend/page_layout.dart';
 import 'group_picker_page.dart';
 import 'l10n.dart';
@@ -34,12 +38,14 @@ class ServerSchedulePage extends StatefulWidget {
     this.cache,
     this.now,
     this.initialDate,
+    this.openChanges,
   });
   final AaServerApi api;
   final bool active;
   final ServerScheduleCache? cache;
   final DateTime Function()? now;
   final DateTime? initialDate;
+  final VoidCallback? openChanges;
   @override
   State<ServerSchedulePage> createState() => ServerSchedulePageState();
 }
@@ -192,7 +198,27 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
         }
       }
     } finally {
-      if (mounted && generation == _generation) setState(() => _busy = false);
+      if (mounted && generation == _generation) {
+        final count = serverRows(_data?['days']).length;
+        setState(() {
+          if (_requestedDay != null &&
+              count > 0 &&
+              _loadedMonday?.toIso8601String().startsWith(requestedMonday) ==
+                  true) {
+            _day = _requestedDay!.clamp(0, count - 1);
+          }
+          _requestedDay = null;
+          _busy = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              generation == _generation &&
+              _pages.hasClients &&
+              _pages.positions.length == 1) {
+            _pages.jumpToPage(_day + 1);
+          }
+        });
+      }
     }
   }
 
@@ -232,182 +258,382 @@ class ServerSchedulePageState extends State<ServerSchedulePage> {
   @override
   Widget build(BuildContext context) {
     final days = serverRows(_data?['days']);
-    final lessons = days.isEmpty
-        ? <Map<String, dynamic>>[]
-        : serverRows(days[_day]['lessons']);
+    final commands = TonalButtonGroup(
+      size: TonalButtonSize.docked,
+      children: [
+        IconButton(
+          tooltip: tr(context, 'Сегодня', 'Today'),
+          icon: const Icon(Icons.today_outlined),
+          onPressed: _busy
+              ? null
+              : () {
+                  setState(() => _week = 0);
+                  refresh(goToToday: true);
+                },
+        ),
+        if (widget.openChanges != null)
+          IconButton(
+            tooltip: tr(context, 'Изменения расписания', 'Schedule changes'),
+            icon: const Icon(Icons.edit_calendar_outlined),
+            onPressed: widget.openChanges,
+          ),
+        IconButton(
+          tooltip: tr(context, 'Карты', 'Maps'),
+          icon: const Icon(Icons.map_outlined),
+          onPressed: _openMap,
+        ),
+        IconButton(
+          tooltip: tr(context, 'Обновить', 'Refresh'),
+          icon: const GlyphIcon(AppGlyphs.refresh),
+          onPressed: _busy ? null : refresh,
+        ),
+      ],
+    );
+    final pageInsets = AaPageLayout.insets(context);
     return Column(
       children: [
-        CampusCommandBar(
-          active: widget.active,
-          commands: [
-            CampusCommand(
-              icon: Icons.today_outlined,
-              label: tr(context, 'Сегодня', 'Today'),
-              onPressed: () {
-                setState(() {
-                  _week = 0;
-                });
-                refresh(goToToday: true);
-              },
+        Padding(
+          padding: pageInsets.copyWith(bottom: 0),
+          child: Column(
+            children: [
+              DashboardCard(
+                padding: EdgeInsets.zero,
+                child: LayoutBuilder(
+                  builder: (context, bounds) {
+                    final inline =
+                        bounds.maxWidth >=
+                            (widget.openChanges == null ? 325 : 385) &&
+                        MediaQuery.textScalerOf(context).scale(16) <= 21;
+                    final group = CampusListItem(
+                      showDivider: false,
+                      headline:
+                          '${_data?['group_name'] ?? tr(context, 'Выбрать группу', 'Choose a group')}',
+                      leading: const GlyphIcon(AppGlyphs.profiles),
+                      navigation: true,
+                      onTap: _busy ? null : _chooseGroup,
+                    );
+                    if (inline) {
+                      return Row(
+                        children: [
+                          Expanded(child: group),
+                          commands,
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        group,
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: commands,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              if (days.isNotEmpty) _dayStrip(days),
+              if (_busy) const CampusProgress.linear(),
+            ],
+          ),
+        ),
+        Expanded(
+          child: days.isEmpty
+              ? _list(const [], false)
+              : PageView.builder(
+                  key: ValueKey((_loadedMonday, _loadedGroup, days.length)),
+                  controller: _pages,
+                  itemCount: days.length + 2,
+                  physics: _busy
+                      ? const NeverScrollableScrollPhysics()
+                      : const PageScrollPhysics(),
+                  onPageChanged: (page) {
+                    if (page >= 1 && page <= days.length) {
+                      setState(() => _day = page - 1);
+                    }
+                  },
+                  itemBuilder: (context, page) {
+                    if (page == 0 || page > days.length) {
+                      return const Center(child: CampusProgress.compact());
+                    }
+                    return _list(serverRows(days[page - 1]['lessons']), true);
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  late final _pages = PageController(initialPage: _day + 1, keepPage: false)
+    ..addListener(_trackPage);
+  int? _requestedDay;
+
+  void _trackPage() {
+    if (!_pages.hasClients || _pages.positions.length != 1 || _busy) return;
+    final count = serverRows(_data?['days']).length;
+    final page = _pages.page;
+    if (page == null || count == 0) return;
+    if (page <= 0 || page >= count + 1) {
+      final direction = page <= 0 ? -1 : 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_busy && _pages.hasClients && _pages.page == page) {
+          _shiftWeek(direction, direction < 0 ? 6 : 0);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _shiftWeek(int delta, int day) {
+    if (_busy) return;
+    if ((_week + delta).abs() > 30) {
+      if (_pages.hasClients) _pages.jumpToPage(_day + 1);
+      return;
+    }
+    _requestedDay = day;
+    _week += delta;
+    refresh();
+  }
+
+  void _go(int index) {
+    if (_busy || !_pages.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(index + 1);
+    } else {
+      _pages.animateToPage(
+        index + 1,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  double _drag = 0;
+  Widget _dayStrip(List<Map<String, dynamic>> days) {
+    final colors = Theme.of(context).colorScheme;
+    final strings = MaterialLocalizations.of(context);
+    final height = MediaQuery.textScalerOf(context).scale(32) + 34;
+    return Column(
+      children: [
+        Row(
+          children: [
+            IconButton(
+              icon: const GlyphIcon(AppGlyphs.chevronBack),
+              tooltip: tr(context, 'Предыдущий день', 'Previous day'),
+              onPressed: _busy || (_week <= -30 && _day == 0)
+                  ? null
+                  : () => _go(_day - 1),
             ),
-            CampusCommand(
-              icon: Icons.map_outlined,
-              label: tr(context, 'Карты', 'Maps'),
-              onPressed: _openMap,
+            Expanded(
+              child: Text(
+                _dateLabel(context, days[_day]['date']),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
-            CampusCommand(
-              icon: Icons.refresh_rounded,
-              label: tr(context, 'Обновить', 'Refresh'),
-              onPressed: _busy ? null : refresh,
+            IconButton(
+              icon: const GlyphIcon(AppGlyphs.chevronForward),
+              tooltip: tr(context, 'Следующий день', 'Next day'),
+              onPressed: _busy || (_week >= 30 && _day == days.length - 1)
+                  ? null
+                  : () => _go(_day + 1),
             ),
           ],
         ),
-        Expanded(
-          child: CampusRefresh(
-            onRefresh: refresh,
-            child: ListView(
-              padding: AaPageLayout.insets(context),
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                CampusListItem(
-                  showDivider: false,
-                  headline:
-                      '${_data?['group_name'] ?? tr(context, 'Выбрать группу', 'Choose a group')}',
-                  navigation: true,
-                  onTap: _busy ? null : _chooseGroup,
-                ),
-                Row(
+        GestureDetector(
+          onHorizontalDragStart: (_) => _drag = 0,
+          onHorizontalDragUpdate: (event) => _drag += event.delta.dx,
+          onHorizontalDragEnd: (event) {
+            final distance = _drag + event.velocity.pixelsPerSecond.dx * .08;
+            if (distance.abs() > 36) _shiftWeek(distance < 0 ? 1 : -1, _day);
+          },
+          child: SizedBox(
+            height: height,
+            child: AnimatedBuilder(
+              animation: _pages,
+              builder: (context, _) {
+                final position =
+                    _pages.positions.length == 1 &&
+                        _pages.position.hasContentDimensions
+                    ? (_pages.page ?? (_day + 1)) - 1
+                    : _day.toDouble();
+                return Stack(
                   children: [
-                    CampusTextAction(
-                      icon: Icons.chevron_left_rounded,
-                      label: tr(context, 'Предыдущая неделя', 'Previous week'),
-                      tooltip: tr(
-                        context,
-                        'Предыдущая неделя',
-                        'Previous week',
-                      ),
-                      onPressed: _busy || _week <= -30
-                          ? null
-                          : () {
-                              setState(() => _week--);
-                              refresh();
-                            },
-                    ),
-                    Expanded(
-                      child: days.isEmpty
-                          ? const SizedBox(height: 64)
-                          : AaPicker(
-                              label: tr(context, 'День', 'Day'),
-                              options: [
-                                for (final day in days)
-                                  _dateLabel(context, day['date']),
-                              ],
-                              selected: _day,
-                              onChanged: _busy
-                                  ? null
-                                  : (value) => setState(() => _day = value),
-                            ),
-                    ),
-                    CampusTextAction(
-                      icon: Icons.chevron_right_rounded,
-                      label: tr(context, 'Следующая неделя', 'Next week'),
-                      tooltip: tr(context, 'Следующая неделя', 'Next week'),
-                      onPressed: _busy || _week >= 30
-                          ? null
-                          : () {
-                              setState(() => _week++);
-                              refresh();
-                            },
-                    ),
-                  ],
-                ),
-                SizedBox(
-                  height: 20,
-                  child: _busy ? const CampusProgress.compact() : null,
-                ),
-                if (_cachedAt != null)
-                  ServerMessage(
-                    isError: false,
-                    message: trf(
-                      context,
-                      'Сохранённое расписание · {time}. Потяните вниз, чтобы обновить.',
-                      'Saved schedule · {time}. Pull down to refresh.',
-                      {
-                        'time':
-                            '${MaterialLocalizations.of(context).formatShortDate(_cachedAt!.toLocal())} ${TimeOfDay.fromDateTime(_cachedAt!.toLocal()).format(context)}',
-                      },
-                    ),
-                  ),
-                if (_error != null && _cachedAt == null)
-                  ServerMessage(message: _error!),
-                if (_data?['schedule_error'] != null)
-                  ServerMessage(message: '${_data!['schedule_error']}'),
-                if (days.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  for (final lesson in lessons)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      color: Theme.of(context).colorScheme.surfaceContainerLow,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AaText(
-                              '${lesson['start']}–${lesson['end']}',
-                              role: AaType.monoValue,
-                              color: lesson['state'] == 'now'
-                                  ? context.appearance.accentText
-                                  : context.appearance.secondary,
-                            ),
-                            const SizedBox(height: 8),
-                            AaText(
-                              '${lesson['subject']}',
-                              role: AaType.heading,
-                            ),
-                            const SizedBox(height: 8),
-                            if ([lesson['type'], lesson['teacher']]
-                                .whereType<String>()
-                                .any((v) => v.trim().isNotEmpty))
-                              AaText(
-                                [lesson['type'], lesson['teacher']]
-                                    .whereType<String>()
-                                    .where((v) => v.trim().isNotEmpty)
-                                    .join(' · '),
-                                color: context.appearance.secondary,
+                    Align(
+                      alignment: Alignment(
+                        days.length == 1
+                            ? 0
+                            : (2 * position / (days.length - 1) - 1).clamp(
+                                -1,
+                                1,
                               ),
-                            if ('${lesson['location'] ?? ''}'.isNotEmpty)
-                              CampusButton.text(
-                                onPressed: () =>
-                                    _openMap(room: '${lesson['location']}'),
-                                child: Text('${lesson['location']}'),
-                              ),
-                          ],
+                        0,
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor: 1 / days.length,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.primary,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: const SizedBox.expand(),
                         ),
                       ),
                     ),
-                  if (lessons.isEmpty &&
-                      !_busy &&
-                      _data?['schedule_error'] == null)
-                    AaEmptyState(
-                      title: tr(context, 'Свободный день', 'A free day'),
-                      detail: tr(
-                        context,
-                        'На этот день занятий нет.',
-                        'No classes on this day.',
-                      ),
+                    Row(
+                      children: [
+                        for (final (index, day) in days.indexed)
+                          Expanded(
+                            child: Builder(
+                              builder: (context) {
+                                final date =
+                                    DateTime.tryParse('${day['date']}') ??
+                                    _weekMonday.add(Duration(days: index));
+                                final color = Color.lerp(
+                                  colors.onSurface,
+                                  colors.onPrimary,
+                                  (1 - (position - index).abs()).clamp(0, 1),
+                                );
+                                return Semantics(
+                                  button: true,
+                                  selected: index == _day,
+                                  label: strings.formatFullDate(date),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(24),
+                                    onTap: () => _go(index),
+                                    child: Center(
+                                      child: ExcludeSemantics(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                strings.narrowWeekdays[date
+                                                        .weekday %
+                                                    7],
+                                                style: TextStyle(
+                                                  color: color,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                              Text(
+                                                '${date.day}',
+                                                style: TextStyle(
+                                                  color: color,
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                      ],
                     ),
-                ],
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ),
       ],
     );
   }
+
+  Widget _list(
+    List<Map<String, dynamic>> lessons,
+    bool loaded,
+  ) => CampusRefresh(
+    onRefresh: refresh,
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AaPageLayout.insets(context),
+      children: [
+        if (_cachedAt != null)
+          ServerMessage(
+            isError: false,
+            message: trf(
+              context,
+              'Сохранённое расписание · {time}. Потяните вниз, чтобы обновить.',
+              'Saved schedule · {time}. Pull down to refresh.',
+              {
+                'time':
+                    '${MaterialLocalizations.of(context).formatShortDate(_cachedAt!.toLocal())} ${TimeOfDay.fromDateTime(_cachedAt!.toLocal()).format(context)}',
+              },
+            ),
+          ),
+        if (_error != null && _cachedAt == null)
+          ServerMessage(message: _error!),
+        if (_data?['schedule_error'] != null)
+          ServerMessage(message: '${_data!['schedule_error']}'),
+
+        if (loaded) ...[
+          for (final lesson in lessons)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: DashboardCard(
+                radius: AppRadius.xl,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CommonChip(label: '${lesson['start']}–${lesson['end']}'),
+                    const SizedBox(height: 8),
+                    AaText('${lesson['subject']}', role: AaType.heading),
+                    const SizedBox(height: 8),
+                    if ([
+                      lesson['type'],
+                      lesson['teacher'],
+                    ].whereType<String>().any((v) => v.trim().isNotEmpty))
+                      AaText(
+                        [lesson['type'], lesson['teacher']]
+                            .whereType<String>()
+                            .where((v) => v.trim().isNotEmpty)
+                            .join(' · '),
+                        color: context.appearance.secondary,
+                      ),
+                    if ('${lesson['location'] ?? ''}'.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: TonalButton(
+                          glyph: AppGlyphs.pin,
+                          onPressed: () =>
+                              _openMap(room: '${lesson['location']}'),
+                          label: '${lesson['location']}',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          if (lessons.isEmpty && !_busy && _data?['schedule_error'] == null)
+            AaEmptyState(
+              title: tr(context, 'Свободный день', 'A free day'),
+              detail: tr(
+                context,
+                'На этот день занятий нет.',
+                'No classes on this day.',
+              ),
+            ),
+        ],
+      ],
+    ),
+  );
 }
 
 String _dateLabel(BuildContext context, Object? value) {

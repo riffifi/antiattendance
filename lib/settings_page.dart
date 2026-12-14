@@ -1,3 +1,5 @@
+import 'dock_editor.dart';
+import 'quick_pass.dart';
 import 'app_haptics.dart';
 
 import 'package:antiattendance/frontend/typography.dart';
@@ -6,6 +8,8 @@ import 'updates_page.dart';
 import 'alert_settings_page.dart';
 import 'schedule_storage_page.dart';
 import 'frontend/settings_view.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
 import 'frontend/page_layout.dart';
 import 'session_server_page.dart';
 import 'aa_id_page.dart';
@@ -16,12 +20,11 @@ import 'campus_design.dart';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'about_page.dart';
 import 'app_settings.dart';
 import 'app_tutorial.dart';
-import 'expressive.dart';
 import 'accounts.dart';
 import 'server_sessions.dart';
 import 'session_server_sync.dart';
@@ -44,6 +47,8 @@ class SettingsPage extends StatefulWidget {
     required this.store,
     required this.language,
     required this.onLanguageChanged,
+    this.accent = AppAccent.teal,
+    this.onAccentChanged,
     this.themeMode = AppThemeMode.light,
     this.onThemeModeChanged,
     this.embedded = false,
@@ -62,6 +67,8 @@ class SettingsPage extends StatefulWidget {
   final AppSettingsStore store;
   final String? language;
   final ValueChanged<String?> onLanguageChanged;
+  final AppAccent accent;
+  final ValueChanged<AppAccent>? onAccentChanged;
   final AppThemeMode themeMode;
   final ValueChanged<AppThemeMode>? onThemeModeChanged;
   final UpdateController? updates;
@@ -78,11 +85,12 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   late String? _language = widget.language;
+  late AppAccent _accent = widget.accent;
   late AppThemeMode _themeMode = widget.themeMode;
   bool _saving = false;
   bool _sounds = true;
   int _soundRevision = 0;
-  bool _chooserOpen = false, _pageOpen = false;
+  bool _pageOpen = false;
   bool _daySummary = false;
   bool _summarySaving = false;
   bool _summaryTouched = false;
@@ -304,6 +312,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void didUpdateWidget(covariant SettingsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_saving) return;
+    if (widget.accent != oldWidget.accent) _accent = widget.accent;
     if (widget.language != oldWidget.language) _language = widget.language;
     if (widget.themeMode != oldWidget.themeMode) _themeMode = widget.themeMode;
   }
@@ -352,6 +361,22 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _chooseAccent(AppAccent accent) async {
+    if (_saving || accent == _accent) return;
+    setState(() => _saving = true);
+    try {
+      await widget.store.saveAccent(accent);
+      if (mounted) {
+        setState(() => _accent = accent);
+        widget.onAccentChanged?.call(accent);
+      }
+    } catch (_) {
+      if (mounted) _saveAppearanceError();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   void _saveAppearanceError() => CampusNotice.show(
     context,
     message: tr(
@@ -369,54 +394,11 @@ class _SettingsPageState extends State<SettingsPage> {
     'zh': '简体中文',
   };
 
-  Future<void> _openLanguages() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => _SettingsChoicePage(
-          title: tr(context, 'Язык приложения', 'App language'),
-          options: [
-            for (final entry in <String?, String>{
-              null: tr(context, 'Как на телефоне', 'Use phone language'),
-              ..._languages,
-            }.entries)
-              _SettingsChoice(
-                title: entry.value,
-                selected: entry.key == _language,
-                enabled: !_saving,
-                value: entry.key ?? 'system',
-                onSelected: () => _choose(entry.key),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   String _themeLabel(AppThemeMode mode) => switch (mode) {
     AppThemeMode.light => tr(context, 'Светлая', 'Light'),
     AppThemeMode.dark => tr(context, 'Тёмная', 'Dark'),
     AppThemeMode.amoled => tr(context, 'Чёрная (AMOLED)', 'Black (AMOLED)'),
   };
-  Future<void> _openThemes() async {
-    if (_saving || _chooserOpen) return;
-    setState(() => _chooserOpen = true);
-    final mode = await showChoicePage<AppThemeMode>(
-      context,
-      title: tr(context, 'Оформление', 'Appearance'),
-      options: [
-        for (final mode in AppThemeMode.values)
-          ChoiceOption(
-            value: mode,
-            label: _themeLabel(mode),
-            selected: mode == _themeMode,
-          ),
-      ],
-    );
-    if (!mounted) return;
-    setState(() => _chooserOpen = false);
-    if (mode != null) await _chooseTheme(mode);
-  }
-
   Future<void> _chooseSounds(bool value) async {
     if (_saving) return;
     ++_soundRevision;
@@ -455,6 +437,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
+    safeBottom: !widget.embedded,
     appBar: widget.embedded
         ? null
         : CampusAppBar(
@@ -470,12 +454,9 @@ class _SettingsPageState extends State<SettingsPage> {
             if (widget.serverManaged && ServerSessions.active != null)
               CampusListItem(
                 navigation: true,
-                showDivider: false,
-                headline: tr(
-                  context,
-                  'Мой профиль',
-                  'My profile',
-                ).toLowerCase(),
+                showDivider: true,
+                headline: tr(context, 'Мой профиль', 'My profile'),
+                leading: const GlyphIcon(AppGlyphs.profiles, size: 22),
                 supportingText: tr(
                   context,
                   'Имя и username',
@@ -485,10 +466,21 @@ class _SettingsPageState extends State<SettingsPage> {
                   ServerProfilePage(api: AaServerApi(ServerSessions.active!)),
                 ),
               ),
+            if (widget.serverManaged &&
+                ServerSessions.active != null &&
+                Theme.of(context).platform == TargetPlatform.android)
+              CampusListItem(
+                headline: tr(context, 'Быстрый проход', 'Quick scan'),
+                leading: const Icon(Icons.nfc_rounded),
+                navigation: true,
+                onTap: () => _openPage(
+                  QuickPassPage(api: AaServerApi(ServerSessions.active!)),
+                ),
+              ),
             if (!widget.serverManaged)
               CampusListItem(
                 navigation: true,
-                showDivider: false,
+                showDivider: true,
                 headline: 'AA ID',
                 supportingText: tr(
                   context,
@@ -499,12 +491,9 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             CampusListItem(
               navigation: true,
-              showDivider: false,
-              headline: tr(
-                context,
-                'Сервер сессий',
-                'Session server',
-              ).toLowerCase(),
+              showDivider: true,
+              headline: tr(context, 'Сервер сессий', 'Session server'),
+              leading: const GlyphIcon(AppGlyphs.devices, size: 22),
               supportingText: tr(
                 context,
                 'Адрес сервера и автоматическая синхронизация',
@@ -515,11 +504,11 @@ class _SettingsPageState extends State<SettingsPage> {
             if (!widget.serverManaged) ...[
               CampusListItem(
                 navigation: true,
-                showDivider: false,
-                headline: tr(context, 'Моя группа', 'My group').toLowerCase(),
+                showDivider: true,
+                headline: tr(context, 'Моя группа', 'My group'),
+                leading: const GlyphIcon(AppGlyphs.profiles, size: 22),
                 supportingText:
-                    _myGroup?.name ??
-                    tr(context, 'Все группы', 'All groups').toLowerCase(),
+                    _myGroup?.name ?? tr(context, 'Все группы', 'All groups'),
                 onTap: _saving ? null : _chooseMyGroup,
               ),
               Padding(
@@ -538,31 +527,58 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
         SettingsSection(tr(context, 'Оформление', 'Appearance'), [
-          CampusListItem(
-            headline: tr(context, 'Тема', 'Theme').toLowerCase(),
-            navigation: true,
-            supportingText: _themeLabel(_themeMode),
-            onTap: _saving || _chooserOpen ? null : _openThemes,
+          if (widget.serverManaged)
+            CampusListItem(
+              headline: tr(context, 'Панель навигации', 'Navigation bar'),
+              leading: const Icon(Icons.view_week_outlined),
+              navigation: true,
+              onTap: () => _openPage(DockEditor(store: widget.store)),
+            ),
+          SettingsChoiceRow<AppThemeMode>(
+            title: tr(context, 'Тема', 'Theme'),
+            leading: const GlyphIcon(AppGlyphs.paintbrush, size: 22),
+            value: _themeMode,
+            options: {
+              for (final mode in AppThemeMode.values) mode: _themeLabel(mode),
+            },
+            onChanged: _saving ? null : _chooseTheme,
+          ),
+          if (widget.onAccentChanged != null)
+            SettingsChoiceRow<AppAccent>(
+              title: tr(context, 'Акцентный цвет', 'Accent color'),
+              value: _accent,
+              iconFor: (accent) => SizedBox.square(
+                dimension: 18,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: accent.color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              options: {
+                AppAccent.teal: tr(context, 'Бирюзовый', 'Teal'),
+                AppAccent.blue: tr(context, 'Синий', 'Blue'),
+                AppAccent.violet: tr(context, 'Фиолетовый', 'Violet'),
+                AppAccent.amber: tr(context, 'Янтарный', 'Amber'),
+                AppAccent.rose: tr(context, 'Розовый', 'Rose'),
+                AppAccent.green: tr(context, 'Зелёный', 'Green'),
+              },
+              onChanged: _saving ? null : _chooseAccent,
+            ),
+          SettingsChoiceRow<String?>(
+            title: tr(context, 'Язык приложения', 'App language'),
+            leading: const GlyphIcon(AppGlyphs.language, size: 22),
+            value: _language,
+            options: {
+              null: tr(context, 'Как на телефоне', 'Use phone language'),
+              ..._languages,
+            },
+            onChanged: _saving ? null : _choose,
           ),
           CampusListItem(
-            navigation: true,
-            showDivider: false,
-            headline: tr(
-              context,
-              'Язык приложения',
-              'App language',
-            ).toLowerCase(),
-            supportingText:
-                _languages[_language] ??
-                tr(context, 'Как на телефоне', 'Use phone language'),
-            onTap: _saving ? null : _openLanguages,
-          ),
-          CampusListItem(
-            headline: tr(
-              context,
-              'Звуки интерфейса',
-              'Interface sounds',
-            ).toLowerCase(),
+            headline: tr(context, 'Звуки интерфейса', 'Interface sounds'),
+            leading: const GlyphIcon(AppGlyphs.bolt, size: 22),
             onTap: _saving ? null : () => _chooseSounds(!_sounds),
             trailing: CampusSwitch(
               label: tr(context, 'Звуки интерфейса', 'Interface sounds'),
@@ -575,12 +591,9 @@ class _SettingsPageState extends State<SettingsPage> {
           SettingsSection(tr(context, 'Каждый день', 'Daily tools'), [
             CampusListItem(
               navigation: true,
-              showDivider: false,
-              headline: tr(
-                context,
-                'Уведомления',
-                'Notifications',
-              ).toLowerCase(),
+              showDivider: true,
+              headline: tr(context, 'Уведомления', 'Notifications'),
+              leading: const GlyphIcon(AppGlyphs.info, size: 22),
               supportingText: tr(
                 context,
                 'Запросы, занятия и напоминания о входе',
@@ -589,12 +602,9 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () => _openPage(const AlertSettingsPage()),
             ),
             CampusListItem(
-              showDivider: false,
-              headline: tr(
-                context,
-                'Итоги учебного дня',
-                'Study day summary',
-              ).toLowerCase(),
+              showDivider: true,
+              headline: tr(context, 'Итоги учебного дня', 'Study day summary'),
+              leading: const GlyphIcon(AppGlyphs.clock, size: 22),
               supportingText: tr(
                 context,
                 'После последнего занятия: подтверждения каждого человека и истёкшие сессии.',
@@ -609,21 +619,15 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             CampusListItem(
               navigation: true,
-              showDivider: false,
-              headline: tr(
-                context,
-                'Последние итоги',
-                'Last summary',
-              ).toLowerCase(),
+              showDivider: true,
+              headline: tr(context, 'Последние итоги', 'Last summary'),
+              leading: const GlyphIcon(AppGlyphs.checkCircle, size: 22),
               onTap: _saving ? null : () => _openPage(const StudySummaryPage()),
             ),
             CampusListItem(
-              showDivider: false,
-              headline: tr(
-                context,
-                'Виджет отметки всех',
-                'Mark-all widget',
-              ).toLowerCase(),
+              showDivider: true,
+              headline: tr(context, 'Виджет отметки всех', 'Mark-all widget'),
+              leading: const GlyphIcon(AppGlyphs.qrCode, size: 22),
               supportingText: tr(
                 context,
                 'Предпросмотр виджета',
@@ -635,12 +639,9 @@ class _SettingsPageState extends State<SettingsPage> {
         SettingsSection(tr(context, 'Данные', 'Data & storage'), [
           CampusListItem(
             navigation: true,
-            showDivider: false,
-            headline: tr(
-              context,
-              'Расписания без сети',
-              'Offline schedules',
-            ).toLowerCase(),
+            showDivider: true,
+            headline: tr(context, 'Расписания без сети', 'Offline schedules'),
+            leading: const GlyphIcon(AppGlyphs.clock, size: 22),
             supportingText: tr(
               context,
               'Просмотр и очистка сохранённых недель',
@@ -679,8 +680,9 @@ class _SettingsPageState extends State<SettingsPage> {
               animation: widget.updates!,
               builder: (context, _) => CampusListItem(
                 navigation: true,
-                showDivider: false,
-                headline: tr(context, 'Обновления', 'Updates').toLowerCase(),
+                showDivider: true,
+                headline: tr(context, 'Обновления', 'Updates'),
+                leading: const GlyphIcon(AppGlyphs.refresh, size: 22),
                 supportingText: widget.updates!.updateAvailable
                     ? trf(
                         context,
@@ -700,12 +702,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           CampusListItem(
             navigation: true,
-            showDivider: false,
-            headline: tr(
-              context,
-              'О AntiAttendance',
-              'About AntiAttendance',
-            ).toLowerCase(),
+            showDivider: true,
+            headline: tr(context, 'О AntiAttendance', 'About AntiAttendance'),
+            leading: const GlyphIcon(AppGlyphs.info, size: 22),
             onTap: () => _openPage(const AboutPage()),
           ),
         ]),
@@ -713,12 +712,8 @@ class _SettingsPageState extends State<SettingsPage> {
           SettingsSection(tr(context, 'Тестирование', 'Testing'), [
             CampusListItem(
               navigation: true,
-              showDivider: false,
-              headline: tr(
-                context,
-                'Проверка NFC',
-                'NFC diagnostics',
-              ).toLowerCase(),
+              showDivider: true,
+              headline: tr(context, 'Проверка NFC', 'NFC diagnostics'),
               supportingText: tr(
                 context,
                 'Посмотреть сведения о найденном NFC-устройстве',
@@ -728,12 +723,8 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             CampusListItem(
               navigation: true,
-              showDivider: false,
-              headline: tr(
-                context,
-                'Сигнал турникета',
-                'Turnstile signal',
-              ).toLowerCase(),
+              showDivider: true,
+              headline: tr(context, 'Сигнал турникета', 'Turnstile signal'),
               supportingText: tr(
                 context,
                 'Посмотреть опрос NFC-считывателя',
@@ -752,13 +743,10 @@ class _SettingsChoice {
     required this.title,
     required this.selected,
     required this.value,
-    this.enabled = true,
-    this.onSelected,
   });
   final String title;
-  final bool selected, enabled;
+  final bool selected;
   final Object value;
-  final Future<void> Function()? onSelected;
 }
 
 class _SettingsChoicePage extends StatefulWidget {
@@ -773,41 +761,38 @@ class _SettingsChoicePageState extends State<_SettingsChoicePage> {
   bool _choosing = false;
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
     appBar: CampusAppBar(title: Text(widget.title)),
-    body: SingleChildScrollView(
-      padding: AaPageLayout.insets(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final option in widget.options)
-            CampusListItem(
-              showDivider: false,
-              headline: option.title,
-              trailing: option.selected
-                  ? Icon(
-                      Icons.check_rounded,
-                      size: 20,
-                      color: context.appearance.accent,
-                    )
-                  : null,
-              onTap: option.enabled && !_choosing
-                  ? () async {
-                      if (_choosing) return;
-                      setState(() => _choosing = true);
-                      try {
-                        await option.onSelected?.call();
-                        if (context.mounted &&
-                            (ModalRoute.of(context)?.isCurrent ?? false)) {
-                          Navigator.of(context).pop(option.value);
+    body: TopBarScroll(
+      builder: (inset) => SingleChildScrollView(
+        padding: inset + AaPageLayout.insets(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final option in widget.options)
+              CampusListItem(
+                showDivider: true,
+                headline: option.title,
+                trailing: option.selected
+                    ? Icon(
+                        Icons.check_rounded,
+                        size: 20,
+                        color: context.appearance.accent,
+                      )
+                    : null,
+                onTap: _choosing
+                    ? null
+                    : () {
+                        if (_choosing ||
+                            !(ModalRoute.of(context)?.isCurrent ?? false)) {
+                          return;
                         }
-                      } catch (_) {
-                        if (mounted) setState(() => _choosing = false);
-                        rethrow;
-                      }
-                    }
-                  : null,
-            ),
-        ],
+                        setState(() => _choosing = true);
+                        Navigator.of(context).pop(option.value);
+                      },
+              ),
+          ],
+        ),
       ),
     ),
   );

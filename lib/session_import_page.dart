@@ -4,7 +4,7 @@ import 'campus_design.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'accounts.dart';
@@ -65,6 +65,7 @@ class _SessionImportPageState extends State<SessionImportPage> {
 
   @override
   Widget build(BuildContext context) => CampusScaffold(
+    scrollBehind: true,
     appBar: CampusAppBar(
       title: Text(tr(context, 'Получить аккаунты', 'Import sessions')),
       automaticallyImplyLeading: true,
@@ -144,42 +145,44 @@ class _SessionImportPageState extends State<SessionImportPage> {
   Widget _codeEntry(BuildContext context) => Center(
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 560),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.all(24),
-        children: [
-          CampusHeader(
-            title: tr(context, 'QR-коды считаны', 'QR received'),
-            subtitle: tr(
-              context,
-              'Попросите отправителя открыть «Показать код» и введите его здесь.',
-              'Ask the sender to tap “Show code” and enter it here.',
+      child: TopBarScroll(
+        builder: (inset) => ListView(
+          shrinkWrap: true,
+          padding: inset + const EdgeInsets.all(24),
+          children: [
+            CampusHeader(
+              title: tr(context, 'QR-коды считаны', 'QR received'),
+              subtitle: tr(
+                context,
+                'Попросите отправителя открыть «Показать код» и введите его здесь.',
+                'Ask the sender to tap “Show code” and enter it here.',
+              ),
             ),
-          ),
-          CampusTextField(
-            controller: _code,
-            keyboardType: TextInputType.visiblePassword,
-            textCapitalization: TextCapitalization.characters,
-            label: tr(context, 'Код передачи', 'Transfer code'),
-            onSubmitted: (_) => _decrypt(),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            CampusTextField(
+              controller: _code,
+              keyboardType: TextInputType.visiblePassword,
+              textCapitalization: TextCapitalization.characters,
+              label: tr(context, 'Код передачи', 'Transfer code'),
+              onSubmitted: (_) => _decrypt(),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 16),
+            CampusButton.filled(
+              onPressed: _decrypting ? null : _decrypt,
+              child: Text(
+                _decrypting
+                    ? tr(context, 'Проверяем…', 'Checking…')
+                    : tr(context, 'Продолжить', 'Continue'),
+              ),
             ),
           ],
-          const SizedBox(height: 16),
-          CampusButton.filled(
-            onPressed: _decrypting ? null : _decrypt,
-            child: Text(
-              _decrypting
-                  ? tr(context, 'Проверяем…', 'Checking…')
-                  : tr(context, 'Продолжить', 'Continue'),
-            ),
-          ),
-        ],
+        ),
       ),
     ),
   );
@@ -187,30 +190,32 @@ class _SessionImportPageState extends State<SessionImportPage> {
   Widget _preview(BuildContext context) => Center(
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 560),
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            tr(context, 'Импортировать аккаунты?', 'Import these accounts?'),
-            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w400),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            tr(
-              context,
-              'Аккаунты сохранятся на этом устройстве.',
-              'Sessions will be saved on this device.',
+      child: TopBarScroll(
+        builder: (inset) => ListView(
+          padding: inset + const EdgeInsets.all(24),
+          children: [
+            Text(
+              tr(context, 'Импортировать аккаунты?', 'Import these accounts?'),
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w400),
             ),
-          ),
-          const SizedBox(height: 16),
-          for (final account in _accounts!)
-            CampusListItem(headline: (account.label)),
-          const SizedBox(height: 16),
-          CampusButton.filled(
-            onPressed: () => Navigator.of(context).pop(_accounts),
-            child: Text(tr(context, 'Импортировать', 'Import')),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              tr(
+                context,
+                'Аккаунты сохранятся на этом устройстве.',
+                'Sessions will be saved on this device.',
+              ),
+            ),
+            const SizedBox(height: 16),
+            for (final account in _accounts!)
+              CampusListItem(headline: (account.label)),
+            const SizedBox(height: 16),
+            CampusButton.filled(
+              onPressed: () => Navigator.of(context).pop(_accounts),
+              child: Text(tr(context, 'Импортировать', 'Import')),
+            ),
+          ],
+        ),
       ),
     ),
   );

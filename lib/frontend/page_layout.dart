@@ -1,17 +1,13 @@
 import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A single reading column and spacing rhythm for feature screens.
 abstract final class AaPageLayout {
   static const maxWidth = 960.0;
   static double gutter(BuildContext context, {bool title = false}) {
     if (MediaQuery.sizeOf(context).width >= 600) return 40;
-    // Windows Phone: titles align to 24, lists and other content to 12.
     return title ? 24 : 12;
   }
-
-  static double titleNudge(BuildContext context) =>
-      gutter(context, title: true) - gutter(context);
 
   static EdgeInsets insets(BuildContext context) => EdgeInsets.fromLTRB(
     gutter(context),
@@ -34,11 +30,15 @@ class AaEmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 24),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        AaText(title, role: AaType.heading),
+        AaText(title, role: AaType.heading, textAlign: TextAlign.center),
         const SizedBox(height: 12),
-        AaText(detail, color: context.appearance.secondary),
+        AaText(
+          detail,
+          color: context.appearance.secondary,
+          textAlign: TextAlign.center,
+        ),
         if (action != null) ...[const SizedBox(height: 24), action!],
       ],
     ),

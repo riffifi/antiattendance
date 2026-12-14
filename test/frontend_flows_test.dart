@@ -2,8 +2,7 @@ import 'package:antiattendance/accounts.dart';
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/frontend/attendance_page.dart';
 import 'package:antiattendance/frontend/schedule_calendar.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget app(Widget child, {double scale = 1}) => MaterialApp(

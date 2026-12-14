@@ -1,7 +1,13 @@
-import 'package:antiattendance/frontend/typography.dart';
-import 'package:flutter/material.dart';
+import 'frontend/campus_glyphs.dart';
 
-import 'app_theme.dart';
+import 'package:antiattendance/frontend/typography.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'frontend/dashboard_card.dart';
+import 'frontend/flclashx/icons/app_glyphs.dart';
+import 'frontend/flclashx/icons/glyph_icon.dart';
+import 'frontend/flclashx/shape.dart';
+import 'frontend/material_controls.dart';
 import 'campus_design.dart';
 import 'expressive.dart';
 import 'l10n.dart';
@@ -19,47 +25,27 @@ Future<bool?> showWidgetPreview(BuildContext context, {required bool nfc}) =>
               mainAxisSize: MainAxisSize.min,
               children: [
                 AaText(
-                  tr(
-                    context,
-                    'Предпросмотр виджета',
-                    'Widget preview',
-                  ).toLowerCase(),
-                  role: AaType.value,
-                  weight: 400,
-                  color: context.appearance.accent,
+                  tr(context, 'Предпросмотр виджета', 'Widget preview'),
+                  role: AaType.heading,
                 ),
-                const SizedBox(height: 20),
-                for (final small in [false, true])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Column(
-                      children: [
-                        CampusListItem(
-                          headline: small
-                              ? tr(context, 'Компактный · 1×1', 'Compact · 1×1')
-                              : tr(
-                                  context,
-                                  'С подписью · 2×1',
-                                  'Labeled · 2×1',
-                                ),
-                          selected: compact == small,
-                          onTap: () => setState(() => compact = small),
-                          leading: CampusCheckbox(
-                            value: compact == small,
-                            onChanged: (_) => setState(() => compact = small),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: WidgetPreview(nfc: nfc, compact: small),
-                          ),
-                        ),
-                      ],
-                    ),
+                const SizedBox(height: 16),
+                AaSegments<bool>(
+                  options: const [false, true],
+                  value: compact,
+                  labelFor: (small) => small
+                      ? tr(context, 'Компактный · 1×1', 'Compact · 1×1')
+                      : tr(context, 'С подписью · 2×1', 'Labeled · 2×1'),
+                  onChanged: (small) => setState(() => compact = small),
+                ),
+                const SizedBox(height: 16),
+                DashboardCard(
+                  radius: AppRadius.xl,
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: WidgetPreview(nfc: nfc, compact: compact),
                   ),
-                const SizedBox(height: 8),
+                ),
+                const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   child: CampusButton.filled(
@@ -79,43 +65,43 @@ class WidgetPreview extends StatelessWidget {
   final bool nfc;
   final bool compact;
   @override
-  Widget build(BuildContext context) => Container(
-    width: compact ? 52 : 128,
-    height: 52,
-    padding: const EdgeInsets.symmetric(horizontal: 10),
-    decoration: BoxDecoration(color: context.palette.paper),
-    child: Row(
-      mainAxisAlignment: compact
-          ? MainAxisAlignment.center
-          : MainAxisAlignment.start,
-      children: [
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              nfc ? 'NFC' : 'QR',
-              style: TextStyle(
-                fontFamily: 'Geist',
-                fontSize: compact ? 16 : 20,
-                fontWeight: FontWeight.w300,
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = dark ? const Color(0xffe6f4f3) : const Color(0xff163433);
+    final background = dark ? const Color(0xff163433) : const Color(0xffddf4f1);
+    return Container(
+      width: compact ? 56 : 144,
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.all(8),
+      decoration: ShapeDecoration(color: background, shape: AppShape.xl),
+      child: Row(
+        mainAxisAlignment: compact
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.start,
+        spacing: 8,
+        children: [
+          GlyphIcon(
+            nfc ? nfcGlyph : AppGlyphs.qrCode,
+            size: 28,
+            color: foreground,
+          ),
+          if (!compact)
+            Expanded(
+              child: Text(
+                nfc
+                    ? tr(context, 'Пропуска', 'Passes')
+                    : tr(context, 'Отметить всех', 'Mark all'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-        ),
-        if (!compact) ...[
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              nfc
-                  ? tr(context, 'Пропуска', 'Passes')
-                  : tr(context, 'Отметить всех', 'Mark all'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-          ),
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

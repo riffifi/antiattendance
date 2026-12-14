@@ -1,3 +1,5 @@
+import 'dock_items.dart';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'dart:convert';
@@ -8,6 +10,24 @@ import 'schedule_api.dart';
 class AppSettingsStore {
   AppSettingsStore({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
+
+  Future<List<int>> loadDock() async {
+    final raw = await _storage.read(key: 'navigation_order_v1');
+    final ids = raw
+        ?.split(',')
+        .map(int.tryParse)
+        .whereType<int>()
+        .where((id) => id >= 0 && id < dockIcons.length)
+        .toSet()
+        .toList();
+    if (ids == null || ids.length > 5 || !ids.contains(0) || !ids.contains(3)) {
+      return defaultDock;
+    }
+    return ids;
+  }
+
+  Future<void> saveDock(List<int> ids) =>
+      _storage.write(key: 'navigation_order_v1', value: ids.join(','));
 
   Future<ScheduleGroup?> loadMyGroup() async {
     final raw = await _storage.read(key: 'my_group_v1');
@@ -46,6 +66,19 @@ class AppSettingsStore {
       _storage.write(key: 'oobe_seen_v2', value: 'true');
   static const _languageKey = 'app_language_v1';
   static const _themeKey = 'app_theme_v1';
+
+  static const _accentKey = 'app_accent_v1';
+
+  Future<AppAccent> loadAccent() async {
+    final value = await _storage.read(key: _accentKey);
+    return AppAccent.values.firstWhere(
+      (accent) => accent.name == value,
+      orElse: () => AppAccent.teal,
+    );
+  }
+
+  Future<void> saveAccent(AppAccent accent) =>
+      _storage.write(key: _accentKey, value: accent.name);
 
   Future<AppThemeMode> loadThemeMode() async {
     final value = await _storage.read(key: _themeKey);

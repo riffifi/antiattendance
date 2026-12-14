@@ -57,6 +57,31 @@ void main() {
     expect(find.text('Sign in to Pulse'), findsOneWidget);
   });
 
+  testWidgets('Pulse services opens the separate QR sign-in flow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: CampusServicesPage()),
+      ),
+    );
+    final service = find.text('Approve sign-in by QR');
+    await tester.scrollUntilVisible(
+      service,
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(service, findsOneWidget);
+    await tester.tap(service);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('QR scanning is available on Android and iOS.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('comparison loads both selected groups for the same week', (
     tester,
   ) async {

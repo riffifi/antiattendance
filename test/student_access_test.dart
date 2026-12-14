@@ -49,6 +49,17 @@ void main() {
     return tokens;
   }
 
+  testWidgets('retry the same Pulse grant without opening login', (
+    tester,
+  ) async {
+    final tokens = await open(tester, 409);
+    await tester.tap(find.text('Retry'));
+    await settleNetwork(tester);
+    expect(tokens.length, 2);
+    expect(tokens.first, tokens.last);
+    expect(find.byType(ServerLoginPage), findsNothing);
+    expect(find.text('No records'), findsOneWidget);
+  });
   testWidgets(
     'expired university link reconnects to AA ID once and reloads the inbox',
     (tester) async {

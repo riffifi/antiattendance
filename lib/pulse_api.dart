@@ -148,7 +148,10 @@ class PulseApi {
       );
     }
     if (response.statusCode != 200) {
-      throw PulseApiException('Пульс вернул HTTP ${response.statusCode}.');
+      throw PulseApiException(
+        'Пульс вернул HTTP ${response.statusCode}.',
+        denied: response.statusCode == 403,
+      );
     }
     final body = BytesBuilder(copy: false);
     await for (final chunk in response.stream.timeout(
@@ -196,6 +199,7 @@ class PulseApi {
             ? 'Сессия истекла. Войдите в аккаунт снова.'
             : 'Пульс отклонил запрос (gRPC ${grpcStatus ?? 'формат'}).',
         sessionExpired: grpcStatus == '16',
+        denied: grpcStatus == '7',
       );
     }
     if (message == null) {
@@ -212,9 +216,10 @@ class PulseApiException implements Exception {
     this.message, {
     this.sessionExpired = false,
     this.unsupportedService = false,
+    this.denied = false,
   });
   final bool sessionExpired;
-  final bool unsupportedService;
+  final bool unsupportedService, denied;
   final String message;
   @override
   String toString() => message;

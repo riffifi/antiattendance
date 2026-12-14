@@ -135,6 +135,7 @@ void main() {
   test('QR accepts only the university login challenge', () {
     const valid =
         'https://sso.mirea.ru/realms/mirea/qr-code-auth/scan?qrToken=test&qr_code_originated=true';
+    final longToken = List.filled(4097, 'x').join();
     expect(mireaLoginQr(valid), valid);
     for (final value in [
       null,
@@ -145,6 +146,8 @@ void main() {
       valid.replaceFirst('sso.mirea.ru', 'user@sso.mirea.ru'),
       valid.replaceFirst('/scan', '/approve'),
       valid.replaceFirst('qrToken=test', 'qrToken='),
+      valid.replaceFirst('qrToken=test', 'qrToken=test&qrToken=another'),
+      valid.replaceFirst('qrToken=test', 'qrToken=$longToken'),
       valid.replaceFirst('sso.mirea.ru', 'sso.mirea.ru:8443'),
     ]) {
       expect(mireaLoginQr(value), isNull);

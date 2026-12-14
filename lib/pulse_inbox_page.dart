@@ -1,5 +1,7 @@
 import 'pulse_delivery_page.dart';
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'student_access.dart';
@@ -41,6 +43,8 @@ class _PulseInboxPageState extends State<PulseInboxPage> {
   int selected = 0;
   String next = '';
   bool busy = false, failed = false;
+  String? _errorMessage;
+  bool denied = false;
   @override
   void initState() {
     super.initState();
@@ -57,7 +61,9 @@ class _PulseInboxPageState extends State<PulseInboxPage> {
     if (busy) return;
     setState(() {
       busy = true;
+      denied = false;
       failed = false;
+      _errorMessage = null;
       if (group != null) {
         selected = group;
         items.clear();
@@ -95,12 +101,26 @@ class _PulseInboxPageState extends State<PulseInboxPage> {
   void handleError(Object e) {
     if (!mounted) return;
     failed = true;
-    if (_access.handle(e)) {
+    denied = widget.forms && e is PulseApiException && e.denied;
+    if (denied) return;
+    final handled = _access.handle(e);
+    if (handled) {
+      _errorMessage = null;
       students = [];
       selected = 0;
       items.clear();
       read.clear();
       next = '';
+    } else {
+      _errorMessage = switch (e) {
+        PulseApiException(:final message) => trMessage(context, message),
+        TimeoutException() => tr(
+          context,
+          'Запрос к Пульсу превысил время ожидания. Попробуйте ещё раз.',
+          'The Pulse request timed out. Please try again.',
+        ),
+        _ => null,
+      };
     }
   }
 
@@ -260,7 +280,25 @@ class _PulseInboxPageState extends State<PulseInboxPage> {
                 onChanged: busy ? null : (i) => load(group: i),
               ),
             if (busy) const StudentServiceProgress(),
-            if (!busy && (cookie == null || failed))
+            if (!busy && _errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  _errorMessage!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            if (!busy && denied)
+              Text(
+                tr(
+                  context,
+                  'Пульс не разрешил доступ к заявлениям МФЦ. Проверьте выбранный профиль или обратитесь в МФЦ.',
+                  'Pulse denied access to MFC applications. Check your student profile or contact MFC.',
+                ),
+                textAlign: TextAlign.center,
+              )
+            else if (!busy && (cookie == null || failed))
               StudentAccessCard(access: _access, reload: () => load())
             else if (!busy && items.isEmpty)
               Padding(

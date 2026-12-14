@@ -42,6 +42,13 @@ class StudentAccess {
     return true;
   }
 
+  Future<void> retryLinked(Future<void> Function() reload) async {
+    if (!linked || !reconnect) return;
+    cookie = PulseApi.linkedSession;
+    reconnect = false;
+    await reload();
+  }
+
   Future<void> connect(
     BuildContext context,
     Future<void> Function() reload, {
@@ -130,6 +137,11 @@ class StudentAccessCard extends StatelessWidget {
                   : tr(context, 'Повторить', 'Retry'),
             ),
           ),
+          if (access.reconnect)
+            CampusButton.text(
+              onPressed: () => access.retryLinked(reload),
+              child: Text(tr(context, 'Повторить', 'Retry')),
+            ),
           if (access.unsupported)
             CampusButton.text(
               onPressed: () => access.connect(context, reload, local: true),

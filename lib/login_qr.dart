@@ -60,8 +60,14 @@ String? mireaLoginQr(Object? value) {
       uri.host != 'sso.mirea.ru' ||
       uri.userInfo.isNotEmpty ||
       uri.hasPort && uri.port != 443 ||
-      uri.path != '/realms/mirea/qr-code-auth/scan' ||
-      (uri.queryParameters['qrToken'] ?? '').isEmpty) {
+      uri.path != '/realms/mirea/qr-code-auth/scan') {
+    return null;
+  }
+  final tokens = uri.queryParametersAll['qrToken'];
+  if (tokens == null ||
+      tokens.length != 1 ||
+      tokens.single.isEmpty ||
+      tokens.single.length > 4096) {
     return null;
   }
   return value;

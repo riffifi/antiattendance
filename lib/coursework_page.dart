@@ -1,3 +1,5 @@
+import 'moodle_report.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:html/parser.dart' show parseFragment;
 
@@ -170,6 +172,14 @@ class _CourseworkState extends State<CourseworkPage> {
                 courses.first.title != widget.subject)
               Text(courses.first.title, style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
+            if (courses.isNotEmpty && reportUri(courses[index].url) != null)
+              MoodleReport(
+                key: ValueKey(courses[index].url),
+                uri: reportUri(courses[index].url)!,
+                title: courses[index].title.isEmpty
+                    ? widget.subject
+                    : courses[index].title,
+              ),
             if (busy)
               const Center(child: CampusProgress.compact())
             else if (failed) ...[

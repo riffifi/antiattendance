@@ -162,6 +162,7 @@ extension CourseVisits on PulseApi {
               : (
                   id: lesson.one(8).one(6).text(1),
                   title: lesson.one(8).one(6).text(2),
+                  url: lesson.one(8).one(6).text(3),
                 ),
           score: row.one(3).all(1).isEmpty ? null : score.decimal(1),
         );

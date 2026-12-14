@@ -4,6 +4,7 @@ import 'campus_design.dart';
 import 'coursework_page.dart';
 import 'frontend/material_controls.dart';
 import 'l10n.dart';
+import 'moodle_report.dart';
 import 'pulse_api.dart';
 import 'server_sessions.dart';
 import 'student_access.dart';
@@ -11,6 +12,7 @@ import 'student_access.dart';
 typedef SemesterTask = ({String subject, CourseworkTask task});
 typedef SemesterWork = ({
   List<SemesterTask> tasks,
+  Map<Uri, String> reports,
   Set<String> failed,
   Set<String> unlinked,
 });
@@ -23,7 +25,7 @@ extension SemesterAssignments on PulseApi {
     String student,
     StudyTerm term, {
     required bool Function() active,
-    required void Function(int, int) progress,
+    required void Function(int, int, SemesterWork) progress,
   }) async {
     final jobs = [
       for (final subject in term.subjects)
@@ -31,6 +33,7 @@ extension SemesterAssignments on PulseApi {
     ];
     final failed = <String>{}, unlinked = <String>{};
     final tasks = <SemesterTask>[];
+    final reports = <Uri, String>{};
     final courses = <String, Future<CourseworkData>>{};
     int cursor = 0, finished = 0;
     bool stopped = false;
@@ -51,8 +54,8 @@ extension SemesterAssignments on PulseApi {
           final visits = await classVisits(cookie, student, job.log);
           if (!running()) return;
           final linked = <String, MoodleCourse>{
-            for (final visit in visits.lessons)
-              if (visit.course case final c?) c.id: c,
+            for (final c in visits.lessons.map((v) => v.course).nonNulls)
+              c.id: c,
           };
           if (linked.isEmpty) {
             final lesson =
@@ -80,6 +83,12 @@ extension SemesterAssignments on PulseApi {
           if (linked.isEmpty) unlinked.add(job.title);
           for (final course in linked.values) {
             if (!running()) return;
+            final report = reportUri(course.url);
+            if (report != null) {
+              reports[report] = course.title.trim().isEmpty
+                  ? job.title
+                  : course.title;
+            }
             final first = !courses.containsKey(course.id);
             try {
               final data = await courses.putIfAbsent(
@@ -103,14 +112,21 @@ extension SemesterAssignments on PulseApi {
         } catch (e) {
           failure(e, job.title);
         } finally {
-          if (running()) progress(++finished, jobs.length);
+          if (running()) {
+            progress(++finished, jobs.length, (
+              tasks: List.of(tasks),
+              reports: Map.of(reports),
+              failed: Set.of(failed),
+              unlinked: Set.of(unlinked),
+            ));
+          }
         }
       }
     }
 
     // Limit concurrent requests, even for large semesters.
     await Future.wait([worker(), worker(), worker()], eagerError: true);
-    return (tasks: tasks, failed: failed, unlinked: unlinked);
+    return (tasks: tasks, reports: reports, failed: failed, unlinked: unlinked);
   }
 }
 
@@ -197,7 +213,10 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
         record.id,
         terms[term],
         active: () => mounted && cookie == access.cookie,
-        progress: (done, total) => setState(() => progress = done / total),
+        progress: (done, total, partial) => setState(() {
+          progress = done / total;
+          result = partial;
+        }),
       );
     } catch (e) {
       if (!mounted) return;
@@ -284,12 +303,15 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
               ),
             const SizedBox(height: 12),
             if (busy) ...[
-              if (progress != null) LinearProgressIndicator(value: progress),
-              const StudentServiceProgress(),
-            ] else if (error || access.needsAction)
+              if (progress != null)
+                LinearProgressIndicator(value: progress)
+              else
+                const StudentServiceProgress(),
+            ],
+            if (error || access.needsAction)
               StudentAccessCard(access: access, reload: () => load())
             else ...[
-              if (data != null && data.failed.isNotEmpty) ...[
+              if (!busy && data != null && data.failed.isNotEmpty) ...[
                 Text(
                   tr(
                     context,
@@ -304,6 +326,23 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
                   child: Text(tr(context, 'Повторить', 'Retry')),
                 ),
               ],
+              if (data != null && data.reports.isNotEmpty)
+                ExpansionTile(
+                  leading: const Icon(Icons.school_outlined),
+                  tilePadding: EdgeInsets.zero,
+                  title: Text('${tr(context, "Оценки", "Grades")} · Moodle'),
+                  initiallyExpanded: !busy && all.isEmpty,
+                  children: [
+                    for (final entry
+                        in (data.reports.entries.toList()
+                          ..sort((a, b) => a.value.compareTo(b.value))))
+                      MoodleReport(
+                        key: ValueKey(entry.key),
+                        uri: entry.key,
+                        course: entry.value,
+                      ),
+                  ],
+                ),
               if (all.isNotEmpty)
                 AaSegments<bool>(
                   options: const [true, false],
@@ -312,7 +351,8 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
                       '${p ? tr(context, "К сдаче", "To do") : tr(context, "Завершено", "Completed")} · ${all.where((v) => pendingTask(v.task) == p).length}',
                   onChanged: (v) => setState(() => pending = v),
                 ),
-              if (shown.isEmpty &&
+              if (!busy &&
+                  shown.isEmpty &&
                   (data == null || data.failed.isEmpty || all.isNotEmpty))
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 42),
@@ -351,7 +391,7 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
                 if (!pending && i == 0) const SizedBox(height: 14),
                 CourseworkCard(t: row.task, subject: row.subject),
               ],
-              if (data != null && data.unlinked.isNotEmpty)
+              if (!busy && data != null && data.unlinked.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(

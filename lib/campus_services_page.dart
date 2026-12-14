@@ -1,5 +1,6 @@
 import 'semester_coursework.dart';
 import 'university_directory_page.dart';
+import 'pulse_login_qr_page.dart';
 import 'frontend/campus_glyphs.dart';
 import 'pulse_inbox_page.dart';
 import 'study_language_page.dart';
@@ -160,6 +161,11 @@ class _ServicesState extends State<CampusServicesPage> {
           ),
         ]),
         SettingsSection('Pulse', [
+          row(
+            AppGlyphs.qrCode,
+            tr(context, 'Подтвердить вход по QR', 'Approve sign-in by QR'),
+            () => push(const PulseLoginQrPage()),
+          ),
           row(
             AppGlyphs.language,
             tr(context, 'Иностранный язык', 'Foreign language'),

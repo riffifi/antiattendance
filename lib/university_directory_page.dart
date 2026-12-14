@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'campus_design.dart';
 import 'frontend/dashboard_card.dart';
 import 'l10n.dart';
+import 'moodle_report.dart';
 import 'university_directory.dart';
 
 class UniversityDirectoryPage extends StatefulWidget {
@@ -118,6 +119,10 @@ class _UniversityDirectoryPageState extends State<UniversityDirectoryPage> {
           padding: inset + const EdgeInsets.fromLTRB(16, 6, 16, 40),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
+            if (active.kind == DirectoryKind.catalog) ...[
+              const MoodleOverviewLink(),
+              const SizedBox(height: 16),
+            ],
             if (active.kind == DirectoryKind.catalog ||
                 active.kind == DirectoryKind.search) ...[
               CampusTextField(
@@ -164,6 +169,9 @@ class _UniversityDirectoryPageState extends State<UniversityDirectoryPage> {
                 ),
                 child: Text(title, style: theme.textTheme.headlineSmall),
               ),
+            if (active.kind == DirectoryKind.course)
+              if (courseReportUri(active.id) case final uri?)
+                MoodleReport(uri: uri, title: title),
             if (paragraphs.isNotEmpty)
               SelectionArea(
                 child: Padding(

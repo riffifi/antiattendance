@@ -16,6 +16,8 @@ class _Gateway extends SessionServerClient {
   _Gateway() : super('https://aa.example');
   final calls = <String>[];
   final bodies = <List<int>>[];
+  String? failOperation;
+  int status = 503;
   @override
   Future<http.StreamedResponse> studentService(
     String operation,
@@ -24,6 +26,9 @@ class _Gateway extends SessionServerClient {
     calls.add(operation);
     final body = data.sublist(5);
     bodies.add(body);
+    if (operation == failOperation) {
+      return http.StreamedResponse(Stream.value(const <int>[]), status);
+    }
     final reply = switch (operation) {
       'GetAvailableCategories' => f(1, [
         ...t(1, 'cat'),
@@ -98,8 +103,12 @@ void main() {
     );
   });
 
-  Future<_Gateway> show(WidgetTester tester, bool forms) async {
-    final server = _Gateway();
+  Future<_Gateway> show(
+    WidgetTester tester,
+    bool forms, {
+    _Gateway? gateway,
+  }) async {
+    final server = gateway ?? _Gateway();
     addTearDown(server.close);
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -147,6 +156,24 @@ void main() {
     expect(find.text('Physics'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
     expect(find.text('Internal'), findsNothing);
+  });
+  testWidgets('MFC denial is distinct from expired authentication', (
+    tester,
+  ) async {
+    final server = _Gateway()
+      ..failOperation = 'GetApplications'
+      ..status = 403;
+    await show(tester, true, gateway: server);
+    expect(find.textContaining('Pulse denied access'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+  testWidgets('MFC request failures show the sanitized Pulse HTTP status', (
+    tester,
+  ) async {
+    final server = _Gateway()..failOperation = 'GetApplications';
+    await show(tester, true, gateway: server);
+    expect(find.text('Pulse returned HTTP 503.'), findsOneWidget);
+    expect(find.text('Could not load records.'), findsOneWidget);
   });
   test('bulk read explicitly includes earlier notices', () async {
     final server = _Gateway();

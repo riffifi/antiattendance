@@ -1,6 +1,6 @@
 part of 'pulse_api.dart';
 
-typedef MoodleCourse = ({String id, String title});
+typedef MoodleCourse = ({String id, String title, String url});
 typedef CourseworkTask = ({
   String title,
   String file,
@@ -51,7 +51,7 @@ extension Coursework on PulseApi {
     return {
       for (final row in data.all(2))
         if (row.text(1).isNotEmpty)
-          row.text(1): (id: row.text(1), title: row.text(2)),
+          row.text(1): (id: row.text(1), title: row.text(2), url: row.text(3)),
     }.values.toList();
   }
 

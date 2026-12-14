@@ -1,6 +1,81 @@
 // French, European Portuguese, and Simplified Chinese UI copy.
 // Keys are the English source strings passed to tr().
 const translations = <String, (String, String, String)>{
+  "Scan a MIREA sign-in QR, not an attendance code.": (
+    "Scannez un QR de connexion MIREA, pas de présence.",
+    "Leia um QR de acesso MIREA, não de presença.",
+    "请扫描 MIREA 登录码，而非考勤码。",
+  ),
+  "Camera unavailable. Check that camera access is allowed.": (
+    "Caméra indisponible. Vérifiez les autorisations.",
+    "Câmara indisponível. Verifique as permissões.",
+    "相机不可用，请检查权限。",
+  ),
+  "Point the camera at the MIREA sign-in QR on the other device.": (
+    "Visez le QR de connexion MIREA sur l’autre appareil.",
+    "Aponte para o QR de acesso MIREA no outro dispositivo.",
+    "请对准另一台设备上的 MIREA 登录二维码。",
+  ),
+  "Continue only if you started signing in on the other device. Approval uses the active MIREA session in this app. No attendance is submitted and no account is added.":
+      (
+        "Continuez uniquement si vous avez lancé la connexion sur l’autre appareil. La session MIREA active sera utilisée. Aucune présence ni aucun compte ne sera ajouté.",
+        "Continue apenas se iniciou o acesso no outro dispositivo. A aprovação usa a sessão MIREA ativa. Não são registadas presenças nem adicionadas contas.",
+        "仅当您在另一台设备上发起登录时才继续。将使用当前 MIREA 会话批准登录，不会签到或添加账号。",
+      ),
+  "If MIREA asks you to sign in, cancel and sign in to Pulse on this phone first.":
+      (
+        "Si MIREA demande une connexion, annulez et connectez-vous à Pulse sur ce téléphone.",
+        "Se a MIREA pedir acesso, cancele e entre no Pulse neste telemóvel.",
+        "如需登录 MIREA，请取消并先在本机登录 Pulse。",
+      ),
+  "Scan another code": ("Scanner un autre code", "Ler outro código", "扫描其他二维码"),
+  "Navigation to an untrusted address was blocked.": (
+    "Adresse non fiable bloquée.",
+    "Endereço não fidedigno bloqueado.",
+    "已阻止不可信地址。",
+  ),
+  "Could not open the MIREA approval page.": (
+    "Impossible d’ouvrir la page de confirmation MIREA.",
+    "Não foi possível abrir a confirmação MIREA.",
+    "无法打开 MIREA 确认页。",
+  ),
+  "Approve sign-in by QR": (
+    "Autoriser par QR",
+    "Aprovar acesso por QR",
+    "扫码批准登录",
+  ),
+  "QR scanning is available on Android and iOS.": (
+    "Scan QR disponible sur Android et iOS.",
+    "Leitura QR disponível no Android e iOS.",
+    "Android 和 iOS 支持扫码。",
+  ),
+  "The Pulse request timed out. Please try again.": (
+    "Délai Pulse dépassé. Réessayez.",
+    "O pedido ao Pulse expirou. Tente novamente.",
+    "Pulse 请求超时，请重试。",
+  ),
+  "Current assessment completion": (
+    "Progression du contrôle continu",
+    "Conclusão da avaliação contínua",
+    "平时考核完成率",
+  ),
+  "No current assessment grade in the Moodle report.": (
+    "Aucune note de contrôle continu dans le rapport Moodle.",
+    "Sem nota de avaliação contínua no relatório Moodle.",
+    "Moodle 报告中没有平时考核成绩。",
+  ),
+  "Pulse denied access to MFC applications. Check your student profile or contact MFC.":
+      (
+        "Pulse refuse l’accès aux demandes MFC. Vérifiez votre profil étudiant ou contactez le MFC.",
+        "O Pulse recusou o acesso aos pedidos MFC. Verifique o perfil de estudante ou contacte o MFC.",
+        "Pulse 拒绝访问 MFC 申请。请检查学生档案或联系 MFC。",
+      ),
+  'MIREA sign-in QR': (
+    'QR de connexion MIREA',
+    'QR de acesso MIREA',
+    'MIREA 登录二维码',
+  ),
+  'Approve sign-in': ('Autoriser la connexion', 'Aprovar acesso', '批准登录'),
   'To do': ('À faire', 'Por fazer', '待完成'),
   'No pending assignments': (
     'Aucun devoir en attente',
@@ -74,6 +149,8 @@ const translations = <String, (String, String, String)>{
   'Recorded by': ('Saisi par', 'Registado por', '记录人'),
   'Online education': ('Formation à distance', 'Ensino à distância', '在线教育'),
   'Student handbook': ('Guide étudiant', 'Guia do estudante', '学生手册'),
+  'My courses': ('Mes cours', 'As minhas disciplinas', '我的课程'),
+  'Rank': ('Classement', 'Posição', '排名'),
   'Search courses': ('Rechercher des cours', 'Pesquisar cursos', '搜索课程'),
   'Showing a saved copy. Refresh failed.': (
     'Copie enregistrée. Échec de la mise à jour.',

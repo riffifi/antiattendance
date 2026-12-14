@@ -2,18 +2,37 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Filter just the toolbar footprint. The narrow lower bands taper the
+/// Filter just the toolbar footprint. A continuous alpha mask fades the
 /// blur into the page without filtering the toolbar controls themselves.
 class FrostedHeader extends StatelessWidget {
   const FrostedHeader({super.key});
-  static Widget _band(double sigma) => ClipRect(
+  static Widget _blur(double sigma) => ClipRect(
     child: BackdropFilter(
       filter: ui.ImageFilter.blur(
         sigmaX: sigma,
         sigmaY: sigma,
         tileMode: ui.TileMode.clamp,
       ),
-      child: const SizedBox.expand(),
+      // Mask the filtered layer itself. An outer ShaderMask isolates it
+      // from the page pixels that the filter needs to sample.
+      child: const DecoratedBox(
+        decoration: BoxDecoration(
+          backgroundBlendMode: BlendMode.dstIn,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.black,
+              Colors.black,
+              Color(0xe6000000),
+              Color(0x80000000),
+              Color(0x18000000),
+              Colors.transparent,
+            ],
+            stops: [0, .43, .58, .76, .93, 1],
+          ),
+        ),
+      ),
     ),
   );
   @override
@@ -24,13 +43,7 @@ class FrostedHeader extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Column(
-            children: [
-              Expanded(child: _band(22)),
-              for (final sigma in const [16.0, 10.0, 5.0, 2.0, 0.7])
-                SizedBox(height: 4, child: _band(sigma)),
-            ],
-          ),
+          _blur(17),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

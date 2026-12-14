@@ -163,6 +163,13 @@ const translations = <String, (String, String, String)>{
     'O Pulse não disponibilizou a lista da turma.',
     'Pulse 暂未提供班级名单。',
   ),
+  'Previous page': ('Page précédente', 'Página anterior', '上一页'),
+  'Next page': ('Page suivante', 'Página seguinte', '下一页'),
+  'Could not open file. Preview supports PDFs and images up to 24 MB.': (
+    'Ouverture impossible. Aperçu des PDF et images de 24 Mo maximum.',
+    'Não foi possível abrir o ficheiro. Pré-visualização de PDF e imagens até 24 MB.',
+    '无法打开文件。支持预览最大 24 MB 的 PDF 和图片。',
+  ),
   'Course content': ('Contenu du cours', 'Conteúdo da disciplina', '课程内容'),
   'Open section': ('Ouvrir la section', 'Abrir secção', '打开章节'),
   'My courses': ('Mes cours', 'As minhas disciplinas', '我的课程'),

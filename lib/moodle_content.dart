@@ -22,7 +22,8 @@ Uri? _readLink(String href, {required bool section}) {
   if (!RegExp(r'^[1-9]\d*$').hasMatch(id)) return null;
   if (section
       ? u.path != '/course/section.php'
-      : !RegExp(r'^/mod/(page|quiz|assign)/view\.php$').hasMatch(u.path)) {
+      : !RegExp(r'^/mod/(page|quiz|assign|resource|folder)/view\.php$')
+            .hasMatch(u.path)) {
     return null;
   }
   return Uri.https(_host, u.path, {'id': id});
@@ -93,7 +94,8 @@ const _activityScript = r"""
  const text=node.innerText.trim();
  if(text&&!result.some(t=>t.includes(text)))result.push(text);
  }
- return result;
+ const files=Array.from(root.querySelectorAll('a[href*="/pluginfile.php/"],#intro img[src],.generalbox img[src]')).filter(n=>n.getClientRects().length).map(n=>n.href||n.src);
+ return {blocks:result,files};
 })()
 """;
 
@@ -110,7 +112,11 @@ class CourseContents extends StatelessWidget {
     final theme = Theme.of(context);
     void open(Uri link, String name) => Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => _ReadReport(link, name)),
+      MaterialPageRoute(
+        builder: (_) => link.path == '/mod/resource/view.php'
+            ? _FileView(link, name)
+            : _ReadReport(link, name),
+      ),
     );
     return TopBarScroll(
       builder: (inset) => ListView(
@@ -152,6 +158,9 @@ class CourseContents extends StatelessWidget {
                             '/mod/quiz/view.php' => Icons.quiz_outlined,
                             '/mod/assign/view.php' => Icons.assignment_outlined,
                             '/mod/page/view.php' => Icons.article_outlined,
+                            '/mod/resource/view.php' =>
+                              Icons.attach_file_rounded,
+                            '/mod/folder/view.php' => Icons.folder_outlined,
                             _ => Icons.notes_rounded,
                           },
                           color: a.link == null
@@ -180,7 +189,8 @@ class CourseContents extends StatelessWidget {
 }
 
 class _ActivityText extends StatelessWidget {
-  const _ActivityText(this.title, this.blocks);
+  const _ActivityText(this.title, this.blocks, this.files);
+  final List<Uri> files;
   final String title;
   final List<String> blocks;
   @override
@@ -189,6 +199,19 @@ class _ActivityText extends StatelessWidget {
       padding: inset + const EdgeInsets.fromLTRB(20, 8, 20, 40),
       children: [
         Text(title, style: Theme.of(context).textTheme.headlineSmall),
+        for (final file in files)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.attach_file_rounded),
+            title: Text(file.pathSegments.last),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => _FileView(file, file.pathSegments.last),
+              ),
+            ),
+          ),
         for (final block in blocks)
           Padding(
             padding: const EdgeInsets.only(top: 18),

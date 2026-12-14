@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
+import 'package:http/http.dart' as http;
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:html/parser.dart' show parseFragment;
@@ -10,6 +15,7 @@ import 'frontend/dashboard_card.dart';
 
 part 'moodle_overview.dart';
 part 'moodle_content.dart';
+part 'moodle_file.dart';
 
 const _host = 'online-edu.mirea.ru';
 bool _trusted(Uri u) =>
@@ -260,6 +266,7 @@ class _ReadState extends State<_ReadReport> {
   bool get activity => widget.uri.path.startsWith('/mod/');
   List<CourseSection> sections = const [];
   List<String> blocks = const [];
+  List<Uri> files = const [];
   bool get overview => widget.uri == _overviewUri;
   List<MoodleTotal> totals = const [];
   int attempt = 0;
@@ -326,7 +333,7 @@ class _ReadState extends State<_ReadReport> {
         ? contents
               ? CourseContents(title: widget.label, sections: sections)
               : activity
-              ? _ActivityText(widget.label, blocks)
+              ? _ActivityText(widget.label, blocks, files)
               : overview
               ? MoodleOverview(courses: totals)
               : MoodleGradebook(
@@ -407,11 +414,18 @@ class _ReadState extends State<_ReadReport> {
                         if (contents) {
                           sections = courseSections(raw);
                         } else {
-                          if (raw is! List || raw.isEmpty) {
+                          if (raw is! Map ||
+                              raw["blocks"] is! List ||
+                              raw["files"] is! List) {
                             fail();
                             return;
                           }
-                          blocks = List<String>.from(raw);
+                          blocks = List<String>.from(raw["blocks"] as List);
+                          files = activityFiles(raw['files'] as List);
+                          if (blocks.isEmpty && files.isEmpty) {
+                            fail();
+                            return;
+                          }
                         }
                         timer?.cancel();
                         setState(() => done = true);

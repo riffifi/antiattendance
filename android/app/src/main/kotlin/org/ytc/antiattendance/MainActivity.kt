@@ -63,6 +63,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.plugins.add(SessionRotation())
+        flutterEngine.plugins.add(CoursePdf())
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "antiattendance/debug")
             .setMethodCallHandler { call, result ->
                 if (call.method != "snapshot") {

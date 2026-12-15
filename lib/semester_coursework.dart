@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'campus_design.dart';
+import 'frontend/dashboard_card.dart';
 import 'coursework_page.dart';
 import 'frontend/material_controls.dart';
 import 'l10n.dart';
@@ -156,6 +157,7 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
   int group = 0, term = 0;
   bool busy = false, error = false, pending = true;
   double? progress;
+  int deadline = 0;
   SemesterWork? result;
   @override
   void initState() {
@@ -181,6 +183,7 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
       error = false;
       result = null;
       progress = null;
+      deadline = 0;
       if (student != null) {
         group = student;
         terms = [];
@@ -246,8 +249,21 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
         : t.due!.isBefore(now)
         ? 1
         : 0;
+    final counts = List<int>.filled(4, 0);
+    for (final item in all) {
+      counts[bucket(item.task)]++;
+    }
+    final completed = counts[3];
     final shown =
-        all.where((item) => pendingTask(item.task) == pending).toList()
+        all
+            .where(
+              (item) =>
+                  pendingTask(item.task) == pending &&
+                  (!pending ||
+                      deadline == 0 ||
+                      bucket(item.task) == deadline - 1),
+            )
+            .toList()
           ..sort((a, b) {
             final group = bucket(a.task).compareTo(bucket(b.task));
             if (group != 0) return group;
@@ -302,12 +318,31 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
                 onChanged: busy ? null : (i) => load(semester: terms[i].number),
               ),
             const SizedBox(height: 12),
-            if (busy) ...[
-              if (progress != null)
-                LinearProgressIndicator(value: progress)
-              else
-                const StudentServiceProgress(),
-            ],
+            if (busy && all.isEmpty)
+              DashboardCard(
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.assignment_outlined,
+                      size: 40,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      tr(context, 'Проверяем задания', 'Checking coursework'),
+                      style: theme.textTheme.titleMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    if (progress == null)
+                      const StudentServiceProgress()
+                    else
+                      LinearProgressIndicator(value: progress),
+                  ],
+                ),
+              ),
+            if (busy && all.isNotEmpty)
+              LinearProgressIndicator(value: progress),
             if (error || access.needsAction)
               StudentAccessCard(access: access, reload: () => load())
             else ...[
@@ -343,14 +378,90 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
                       ),
                   ],
                 ),
-              if (all.isNotEmpty)
-                AaSegments<bool>(
-                  options: const [true, false],
-                  value: pending,
-                  labelFor: (p) =>
-                      '${p ? tr(context, "К сдаче", "To do") : tr(context, "Завершено", "Completed")} · ${all.where((v) => pendingTask(v.task) == p).length}',
-                  onChanged: (v) => setState(() => pending = v),
+              if (all.isNotEmpty) ...[
+                DashboardCard(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          SizedBox.square(
+                            dimension: 56,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Positioned.fill(
+                                  child: CircularProgressIndicator(
+                                    value: completed / all.length,
+                                    backgroundColor: theme
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    strokeCap: StrokeCap.round,
+                                    strokeWidth: 5,
+                                  ),
+                                ),
+                                Icon(
+                                  completed == all.length
+                                      ? Icons.task_alt_rounded
+                                      : Icons.assignment_outlined,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 18),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$completed / ${all.length}',
+                                  style: theme.textTheme.headlineSmall,
+                                ),
+                                Text(
+                                  tr(
+                                    context,
+                                    'Сдано или проверено',
+                                    'Submitted or graded',
+                                  ),
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      AaSegments<bool>(
+                        options: const [true, false],
+                        value: pending,
+                        labelFor: (p) =>
+                            '${p ? tr(context, "К сдаче", "To do") : tr(context, "Завершено", "Completed")} · ${all.where((v) => pendingTask(v.task) == p).length}',
+                        onChanged: (v) => setState(() => pending = v),
+                      ),
+                      if (!busy &&
+                          pending &&
+                          counts.where((n) => n > 0).length > 1) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: AaPicker(
+                            label: tr(context, 'Все сроки', 'All deadlines'),
+                            options: [
+                              tr(context, 'Все сроки', 'All deadlines'),
+                              for (int i = 0; i < 3; i++)
+                                '${heading(i)} · ${counts[i]}',
+                            ],
+                            selected: deadline,
+                            onChanged: (index) =>
+                                setState(() => deadline = index),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
+              ],
               if (!busy &&
                   shown.isEmpty &&
                   (data == null || data.failed.isEmpty || all.isNotEmpty))
@@ -392,12 +503,15 @@ class _SemesterCourseworkState extends State<SemesterCourseworkPage> {
                 CourseworkCard(t: row.task, subject: row.subject),
               ],
               if (!busy && data != null && data.unlinked.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    '${tr(context, "Нет доступных заданий по предметам", "Coursework unavailable for")} · ${data.unlinked.join(" · ")}',
-                    style: theme.textTheme.bodySmall,
+                ExpansionTile(
+                  leading: const Icon(Icons.link_off_rounded),
+                  title: Text(
+                    '${tr(context, "Нет доступных заданий по предметам", "Coursework unavailable for")} · ${data.unlinked.length}',
                   ),
+                  children: [
+                    for (final name in data.unlinked)
+                      ListTile(title: Text(name)),
+                  ],
                 ),
             ],
           ],

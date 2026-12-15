@@ -102,6 +102,17 @@ const translations = <String, (String, String, String)>{
     'Trabalhos indisponíveis para',
     '以下课程暂无可用作业',
   ),
+  'All deadlines': ('Toutes les échéances', 'Todos os prazos', '所有截止日期'),
+  'Checking coursework': (
+    'Vérification des devoirs',
+    'Verificando tarefas',
+    '正在检查作业',
+  ),
+  'Submitted or graded': (
+    'Rendus ou évalués',
+    'Entregues ou avaliados',
+    '已提交或已评分',
+  ),
   'With no due date': ('Sans échéance', 'Sem prazo', '无截止日期'),
   'Upcoming deadlines': ('Prochaines échéances', 'Próximos prazos', '即将截止'),
   'Coursework': ('Devoirs Moodle', 'Trabalhos Moodle', '课程作业'),

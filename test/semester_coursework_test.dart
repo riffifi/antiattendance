@@ -14,6 +14,7 @@ import 'coursework_test.dart' show log;
 class _Service extends SessionServerClient {
   _Service() : super('https://aa.example');
   int requests = 0, visits = 0, active = 0, peak = 0;
+  bool overdue = false;
   bool failOne = false, noWork = false;
   @override
   Future<http.StreamedResponse> studentService(
@@ -66,6 +67,14 @@ class _Service extends SessionServerClient {
             ? f(2, [])
             : f(1, [
                 ...f(1, f(1, t(2, 'Project'))),
+                if (overdue)
+                  ...f(
+                    1,
+                    f(1, [
+                      ...t(2, 'Late'),
+                      ...f(3, [8, 60]),
+                    ]),
+                  ),
                 ...f(1, [...f(1, t(2, 'Test')), ...f(2, f(1, []))]),
                 ...f(
                   1,
@@ -179,14 +188,41 @@ void main() {
       ),
     );
     await settleNetwork(tester);
+    expect(find.text('2 / 3'), findsOneWidget);
     expect(find.text('Project'), findsOneWidget);
     expect(find.text('Algebra'), findsOneWidget);
     expect(find.text('Test'), findsNothing);
     await tester.tap(find.textContaining('Completed').last);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Test'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Test'), findsOneWidget);
     expect(find.text('Essay'), findsOneWidget);
     expect(find.text('Project'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('deadline picker isolates overdue work', (tester) async {
+    server.overdue = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: SemesterCourseworkPage(
+          server: server,
+          session: null,
+          onSession: (_) => fail('unexpected login'),
+        ),
+      ),
+    );
+    await settleNetwork(tester);
+    expect(find.text('2 / 4'), findsOneWidget);
+    await tester.tap(find.text('All deadlines'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Past due · 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Late'), findsOneWidget);
+    expect(find.text('Project'), findsNothing);
   });
 }

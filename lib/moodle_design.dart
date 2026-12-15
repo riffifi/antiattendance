@@ -78,7 +78,16 @@ class _CourseArt extends CustomPainter {
 }
 
 class _CourseTile extends StatelessWidget {
-  const _CourseTile(this.course, this.index);
+  const _CourseTile(
+    this.course,
+    this.index,
+    this.checked,
+    this.percent,
+    this.onGrade,
+  );
+  final bool checked;
+  final double? percent;
+  final ValueChanged<double?> onGrade;
   final MoodleTotal course;
   final int index;
   @override
@@ -89,7 +98,9 @@ class _CourseTile extends StatelessWidget {
     final content = report == null ? null : courseContentUri(report);
     void open(Uri uri) => Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => _ReadReport(uri, course.title)),
+      MaterialPageRoute(
+        builder: (_) => _ReadReport(uri, course.title, onGrade: onGrade),
+      ),
     );
     Widget action(IconData icon, String name, Uri target) => CampusButton.text(
       onPressed: () => open(target),
@@ -163,39 +174,42 @@ class _CourseTile extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        Container(
-                          constraints: const BoxConstraints(
-                            maxWidth: 98,
-                            minWidth: 56,
-                            minHeight: 52,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Center(
-                            widthFactor: 1,
-                            child: Text(
-                              course.grade.isEmpty ? '—' : course.grade,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                color: color,
-                                fontWeight: FontWeight.w800,
+                        if (!{'', '-', '—', '–'}.contains(course.grade)) ...[
+                          const SizedBox(width: 14),
+                          Container(
+                            constraints: const BoxConstraints(
+                              maxWidth: 98,
+                              minWidth: 56,
+                              minHeight: 52,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Center(
+                              widthFactor: 1,
+                              child: Text(
+                                course.grade.isEmpty ? '—' : course.grade,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: color,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                textAlign: TextAlign.center,
                               ),
-                              textAlign: TextAlign.center,
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
                 ],
               ),
             ),
+            if (checked) MoodleControlBar(percent: percent, color: color),
             if (report != null && content != null)
               LayoutBuilder(
                 builder: (context, box) {

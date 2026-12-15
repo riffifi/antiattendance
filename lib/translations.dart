@@ -102,6 +102,16 @@ const translations = <String, (String, String, String)>{
     'Trabalhos indisponíveis para',
     '以下课程暂无可用作业',
   ),
+  'Check assessment progress': (
+    'Vérifier la progression',
+    'Verificar progresso',
+    '检查考核进度',
+  ),
+  'No assessment data': (
+    'Aucune donnée d’évaluation',
+    'Sem dados de avaliação',
+    '暂无考核数据',
+  ),
   'All deadlines': ('Toutes les échéances', 'Todos os prazos', '所有截止日期'),
   'Checking coursework': (
     'Vérification des devoirs',

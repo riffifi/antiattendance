@@ -165,7 +165,16 @@ class MoodleGradebook extends StatelessWidget {
 }
 
 class _ReadReport extends StatefulWidget {
-  const _ReadReport(this.uri, this.label, {this.catalogBuilder});
+  const _ReadReport(
+    this.uri,
+    this.label, {
+    super.key,
+    this.catalogBuilder,
+    this.onGrade,
+    this.batch = false,
+  });
+  final ValueChanged<double?>? onGrade;
+  final bool batch;
   final WidgetBuilder? catalogBuilder;
   final Uri uri;
   final String label;
@@ -236,67 +245,71 @@ class _ReadState extends State<_ReadReport> {
   }
 
   @override
-  Widget build(BuildContext context) => CampusScaffold(
-    scrollBehind: done && report == null,
-    appBar: CampusAppBar(
-      title: Text(
-        forum
-            ? tr(context, "Форум", "Forum")
-            : contents || activity
-            ? tr(context, 'Материалы курса', 'Course content')
-            : overview
-            ? widget.label
-            : '${tr(context, "Оценки", "Grades")} · Moodle',
-      ),
-      actions: [
-        if (widget.catalogBuilder case final catalog?)
-          IconButton(
-            tooltip: tr(context, 'Каталог', 'Catalog'),
-            icon: const Icon(Icons.library_books_outlined),
-            onPressed: () => Navigator.push<void>(
-              context,
-              MaterialPageRoute(builder: catalog),
+  Widget build(BuildContext context) => widget.batch
+      ? _body(context)
+      : CampusScaffold(
+          scrollBehind: done && report == null,
+          appBar: CampusAppBar(
+            title: Text(
+              forum
+                  ? tr(context, "Форум", "Forum")
+                  : contents || activity
+                  ? tr(context, 'Материалы курса', 'Course content')
+                  : overview
+                  ? widget.label
+                  : '${tr(context, "Оценки", "Grades")} · Moodle',
             ),
-          ),
-        if (done || failed)
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: tr(context, 'Обновить', 'Refresh'),
-            onPressed: reload,
-          ),
-      ],
-    ),
-    body: report == null
-        ? _body(context)
-        : Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: AaSegments<bool>(
-                  options: const [true, false],
-                  value: contents,
-                  labelFor: (c) => c
-                      ? tr(context, 'Материалы', 'Materials')
-                      : tr(context, 'Оценки', 'Grades'),
-                  onChanged: done || failed
-                      ? (c) {
-                          if (c == contents) return;
-                          active = c ? courseContentUri(report!)! : report!;
-                          reload();
-                        }
-                      : null,
+            actions: [
+              if (widget.catalogBuilder case final catalog?)
+                IconButton(
+                  tooltip: tr(context, 'Каталог', 'Catalog'),
+                  icon: const Icon(Icons.library_books_outlined),
+                  onPressed: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(builder: catalog),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: _body(context),
+              if (done || failed)
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded),
+                  tooltip: tr(context, 'Обновить', 'Refresh'),
+                  onPressed: reload,
                 ),
-              ),
             ],
           ),
-  );
+          body: report == null
+              ? _body(context)
+              : Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      child: AaSegments<bool>(
+                        options: const [true, false],
+                        value: contents,
+                        labelFor: (c) => c
+                            ? tr(context, 'Материалы', 'Materials')
+                            : tr(context, 'Оценки', 'Grades'),
+                        onChanged: done || failed
+                            ? (c) {
+                                if (c == contents) return;
+                                active = c
+                                    ? courseContentUri(report!)!
+                                    : report!;
+                                reload();
+                              }
+                            : null,
+                      ),
+                    ),
+                    Expanded(
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: _body(context),
+                      ),
+                    ),
+                  ],
+                ),
+        );
   Widget _body(BuildContext context) => done
       ? forum
             ? MoodleForum(
@@ -321,12 +334,22 @@ class _ReadState extends State<_ReadReport> {
               )
       : failed
       ? Center(
-          child: Text(
-            tr(
-              context,
-              'Не удалось загрузить данные.',
-              'Could not load records.',
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                tr(
+                  context,
+                  'Не удалось загрузить данные.',
+                  'Could not load records.',
+                ),
+              ),
+              if (widget.batch)
+                CampusButton.text(
+                  onPressed: reload,
+                  child: Text(tr(context, 'Повторить', 'Retry')),
+                ),
+            ],
           ),
         )
       : Stack(
@@ -499,6 +522,7 @@ class _ReadState extends State<_ReadReport> {
                       marks = result;
                       percent = controlPercent(html);
                     });
+                    widget.onGrade?.call(percent);
                   } catch (_) {
                     fail();
                   }

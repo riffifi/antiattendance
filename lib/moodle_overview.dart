@@ -68,6 +68,17 @@ class MoodleOverview extends StatefulWidget {
 class _OverviewState extends State<MoodleOverview> {
   final input = TextEditingController();
   String query = '';
+  final scores = <Uri, double?>{};
+  void record(Uri uri, double? value) {
+    if (mounted) setState(() => scores[uri] = value);
+  }
+
+  @override
+  void didUpdateWidget(MoodleOverview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.courses, widget.courses)) scores.clear();
+  }
+
   @override
   void dispose() {
     input.dispose();
@@ -79,6 +90,9 @@ class _OverviewState extends State<MoodleOverview> {
     final matches = widget.courses
         .where((c) => c.title.toLowerCase().contains(query))
         .toList();
+    final reports = {
+      for (final course in matches) ?course.report: course.title,
+    };
     return TopBarScroll(
       builder: (inset) => ListView(
         padding: inset + const EdgeInsets.fromLTRB(16, 6, 16, 36),
@@ -104,7 +118,40 @@ class _OverviewState extends State<MoodleOverview> {
                       },
                     ),
             ),
-            const SizedBox(height: 14),
+            if (reports.isNotEmpty)
+              CampusButton.text(
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MoodleControlCheck(
+                        courses: reports.entries.toList(),
+                        onResult: record,
+                        reader: (entry, accept) => _ReadReport(
+                          entry.key,
+                          entry.value,
+                          key: ValueKey(entry.key),
+                          batch: true,
+                          onGrade: accept,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    const Icon(Icons.donut_large_rounded, size: 19),
+                    Text(
+                      '${tr(context, "Проверить ТК", "Check assessment progress")} · ${reports.length}',
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 10),
           ],
           if (matches.isEmpty)
             Padding(
@@ -117,8 +164,164 @@ class _OverviewState extends State<MoodleOverview> {
               ),
             ),
           for (final course in matches)
-            _CourseTile(course, widget.courses.indexOf(course)),
+            _CourseTile(
+              course,
+              widget.courses.indexOf(course),
+              scores.containsKey(course.report),
+              scores[course.report],
+              (n) {
+                if (course.report != null) record(course.report!, n);
+              },
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class MoodleControlBar extends StatelessWidget {
+  const MoodleControlBar({
+    super.key,
+    required this.percent,
+    required this.color,
+  });
+  final double? percent;
+  final Color color;
+  @override
+  Widget build(BuildContext context) {
+    final n = percent;
+    final value = n == null
+        ? tr(context, 'Нет данных ТК', 'No assessment data')
+        : '${n.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}%';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(17, 12, 17, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              if (n != null)
+                Text(
+                  tr(
+                    context,
+                    'Процент выполнения ТК',
+                    'Current assessment completion',
+                  ),
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              Text(value, style: Theme.of(context).textTheme.titleSmall),
+            ],
+          ),
+          if (n != null) ...[
+            const SizedBox(height: 7),
+            LinearProgressIndicator(
+              value: n / 100,
+              color: color,
+              minHeight: 7,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class MoodleControlCheck extends StatefulWidget {
+  const MoodleControlCheck({
+    super.key,
+    required this.courses,
+    required this.onResult,
+    required this.reader,
+  });
+  final List<MapEntry<Uri, String>> courses;
+  final void Function(Uri, double?) onResult;
+  final Widget Function(MapEntry<Uri, String>, ValueChanged<double?>) reader;
+  @override
+  State<MoodleControlCheck> createState() => _ControlCheckState();
+}
+
+class _ControlCheckState extends State<MoodleControlCheck> {
+  int index = 0;
+  bool closing = false;
+  void close() {
+    closing = true;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = widget.courses[index];
+    final total = widget.courses.length;
+    void advance() {
+      if (index + 1 == total) {
+        close();
+      } else {
+        setState(() => index++);
+      }
+    }
+
+    return CampusScaffold(
+      appBar: CampusAppBar(
+        title: Text(
+          tr(context, 'Процент выполнения ТК', 'Current assessment completion'),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: DashboardCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '${index + 1} / $total',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      current.value,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 14),
+                    LinearProgressIndicator(value: index / total),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: widget.reader(current, (value) {
+                if (!mounted ||
+                    closing ||
+                    !ModalRoute.of(context)!.isCurrent ||
+                    current.key != widget.courses[index].key) {
+                  return;
+                }
+                widget.onResult(current.key, value);
+                advance();
+              }),
+            ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                CampusButton.text(
+                  onPressed: advance,
+                  child: Text(tr(context, 'Пропустить', 'Skip')),
+                ),
+                CampusButton.text(
+                  onPressed: close,
+                  child: Text(tr(context, 'Отмена', 'Cancel')),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

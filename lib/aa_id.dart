@@ -1,3 +1,4 @@
+import 'academic_cache.dart';
 import 'quick_pass.dart';
 
 import 'dart:async';
@@ -314,6 +315,10 @@ abstract final class AaId {
   }
 
   static Future<void> _save(AaIdSession value) async {
+    if (session?.sessionId != value.sessionId ||
+        session?.userId != value.userId) {
+      await AcademicCache.clear();
+    }
     session = value;
     await _storage.write(
       key: _sessionKey,
@@ -485,6 +490,7 @@ abstract final class AaId {
 
   static Future<void> _forget({bool expired = false}) async {
     session = null;
+    await AcademicCache.clear();
     await QuickPass.clear();
     _refreshing = null;
     _refreshSession = null;

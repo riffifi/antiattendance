@@ -102,6 +102,11 @@ const translations = <String, (String, String, String)>{
     'Trabalhos indisponíveis para',
     '以下课程暂无可用作业',
   ),
+  'Saved on device': (
+    'Enregistré sur cet appareil',
+    'Salvo no dispositivo',
+    '已保存在设备上',
+  ),
   'Refresh failed. Showing previous results.': (
     'Actualisation impossible. Résultats précédents affichés.',
     'Falha ao atualizar. Exibindo resultados anteriores.',

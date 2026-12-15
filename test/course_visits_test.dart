@@ -1,3 +1,9 @@
+import 'package:antiattendance/aa_id.dart';
+import 'package:antiattendance/academic_cache.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'server_contract_test.dart' show tokenGrant;
+
 import 'package:antiattendance/academic_page.dart';
 import 'package:antiattendance/app_theme.dart';
 import 'package:antiattendance/pulse_api.dart';
@@ -92,6 +98,51 @@ class _Service extends SessionServerClient {
 }
 
 void main() {
+  testWidgets(
+    'restart offline restores visit counts and clears them after a denial',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      AaId.reset();
+      addTearDown(AaId.reset);
+      await AaId.acceptLogin(
+        defaultAaIdUrl,
+        AaIdSession.fromServer(tokenGrant()),
+      );
+      final server = _Service();
+      addTearDown(server.close);
+      Future<void> open() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: AcademicPage(
+              attendance: true,
+              server: server,
+              session: null,
+              onSession: (_) => fail('unexpected login'),
+            ),
+          ),
+        );
+        await settleNetwork(tester);
+      }
+
+      await open();
+      expect(find.text('33%'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      AaId.reset();
+      await AaId.initialize();
+      server.failure = 503;
+      await open();
+      expect(find.text('33%'), findsOneWidget);
+      expect(find.textContaining('Saved on device'), findsOneWidget);
+      server.failure = 403;
+      await tester.tap(find.text('Retry').first);
+      await settleNetwork(tester);
+      expect(find.text('33%'), findsNothing);
+      final cache = AcademicCache(server.base);
+      expect(await cache.load(cache.scope!), isEmpty);
+    },
+  );
+
   test('course logs match year and part, preserve tutoring logs and empty oneof marks', () async {
     final server = _Service();
     addTearDown(server.close);

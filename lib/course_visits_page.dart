@@ -59,13 +59,14 @@ class CourseAttendanceLink extends StatelessWidget {
     required this.subject,
     required this.log,
     required this.full,
+    this.enabled = true,
     required this.ratings,
     required this.official,
   });
   final PulseApi api;
   final String cookie, student, subject;
   final CourseLog log;
-  final bool full;
+  final bool full, enabled;
   final List<Rating> ratings;
   final bool official;
   @override
@@ -81,18 +82,20 @@ class CourseAttendanceLink extends StatelessWidget {
           ? subject
           : tr(context, 'История посещений', 'Attendance history'),
       supportingText: caption.isEmpty ? null : caption,
-      navigation: true,
+      navigation: enabled,
       showDivider: false,
-      onTap: () => openCourse(
-        context,
-        api: api,
-        cookie: cookie,
-        student: student,
-        subject: subject,
-        ratings: ratings,
-        official: official,
-        log: log,
-      ),
+      onTap: !enabled
+          ? null
+          : () => openCourse(
+              context,
+              api: api,
+              cookie: cookie,
+              student: student,
+              subject: subject,
+              ratings: ratings,
+              official: official,
+              log: log,
+            ),
     );
     if (!full || count == null || count.total <= 0) return item;
     return Column(

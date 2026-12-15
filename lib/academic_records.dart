@@ -207,7 +207,10 @@ extension AcademicRecords on PulseApi {
           }
         }
       } catch (error) {
-        if (error is PulseApiException && error.sessionExpired) rethrow;
+        if (error is PulseApiException &&
+            (error.sessionExpired || error.denied)) {
+          rethrow;
+        }
         scoresFailed = true;
       }
     }

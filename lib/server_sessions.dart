@@ -557,23 +557,47 @@ class SessionServerClient {
     String operation,
     List<int> frame,
   ) async {
-    final request =
-        http.Request(
-            'POST',
-            _url('/api/me/services/${Uri.encodeComponent(operation)}'),
-          )
-          ..followRedirects = false
-          ..headers.addAll({
-            'content-type': 'application/grpc-web+proto',
-            ...await _aaIdHeaders(),
-          })
-          ..bodyBytes = frame;
-    return _sendAuthorized(
-      request,
-      const Duration(seconds: 120),
-      read: operation.startsWith('Get'),
-      rpc: true,
-    );
+    final original = AaId.session;
+    final read = operation.startsWith('Get');
+    const limit = Duration(seconds: 120);
+    final elapsed = Stopwatch()..start();
+    final url = _url('/api/me/services/${Uri.encodeComponent(operation)}');
+    Future<http.StreamedResponse> send() async {
+      final headers = await _aaIdHeaders();
+      final current = AaId.session;
+      if (_closed ||
+          current?.userId != original?.userId ||
+          current?.sessionId != original?.sessionId) {
+        throw http.ClientException('Student session changed.');
+      }
+      final request = http.Request('POST', url)
+        ..followRedirects = false
+        ..headers.addAll({
+          'content-type': 'application/grpc-web+proto',
+          ...headers,
+        })
+        ..bodyBytes = frame;
+      return _sendAuthorized(
+        request,
+        limit - elapsed.elapsed,
+        read: read,
+        rpc: true,
+      );
+    }
+
+    final response = await send();
+    // Older servers also report 409 when university renewal briefly fails.
+    // Retry a read once within its original deadline. Never replay a mutation.
+    if (!read ||
+        original?.linked != true ||
+        !const {409, 503}.contains(response.statusCode) ||
+        response.headers.containsKey('retry-after') ||
+        elapsed.elapsed >= const Duration(seconds: 10)) {
+      return response;
+    }
+    await response.stream.listen((_) {}).cancel();
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    return send();
   }
 
   Future<http.StreamedResponse> proxy(

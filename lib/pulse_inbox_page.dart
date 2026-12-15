@@ -102,7 +102,12 @@ class _PulseInboxPageState extends State<PulseInboxPage> {
     if (!mounted) return;
     failed = true;
     denied = widget.forms && e is PulseApiException && e.denied;
-    if (denied) return;
+    if (denied) {
+      items.clear();
+      read.clear();
+      next = '';
+      return;
+    }
     final handled = _access.handle(e);
     if (handled) {
       _errorMessage = null;

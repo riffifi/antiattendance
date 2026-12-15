@@ -157,6 +157,18 @@ void main() {
     expect(find.text('English'), findsOneWidget);
     expect(find.text('Internal'), findsNothing);
   });
+  testWidgets('MFC denial clears previously loaded applications', (
+    tester,
+  ) async {
+    final server = await show(tester, true);
+    expect(find.text('Enrollment certificate'), findsOneWidget);
+    server.failOperation = 'GetApplications';
+    server.status = 403;
+    await tester.tap(find.byTooltip('Refresh'));
+    await settleNetwork(tester);
+    expect(find.text('Enrollment certificate'), findsNothing);
+    expect(find.textContaining('Pulse denied'), findsOneWidget);
+  });
   testWidgets('MFC denial is distinct from expired authentication', (
     tester,
   ) async {

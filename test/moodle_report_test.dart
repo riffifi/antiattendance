@@ -57,6 +57,10 @@ void main() {
     String row(String grade) =>
         '<tr><th class="column-itemname"><span>Процент&nbsp;Выполнения ТК</span></th><td class="column-grade">$grade</td></tr>';
     expect(controlPercent(row('75,30 %')), 75.3);
+    final shortLabel = row('62,75')
+        .replaceFirst('Процент', 'ЗАПОЛНЯЕМЫЙ ВРУЧНУЮ ЭЛЕМЕНТ %');
+    expect(controlPercent(shortLabel), 62.75);
+    expect(controlPercent(shortLabel.replaceFirst('ТК', 'СК')), isNull);
     expect(controlPercent(row('0')), 0);
     expect(controlPercent(row('—')), isNull);
     expect(controlPercent(row('110')), isNull);

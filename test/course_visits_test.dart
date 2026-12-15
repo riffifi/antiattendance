@@ -12,6 +12,7 @@ import 'server_workspace_test.dart' show settleNetwork;
 
 class _Service extends SessionServerClient {
   _Service() : super('https://aa.example');
+  int? failure;
   final calls = <String>[];
   List<int> request = [];
   @override
@@ -20,6 +21,9 @@ class _Service extends SessionServerClient {
     List<int> data,
   ) async {
     calls.add(operation);
+    if (failure case final status?) {
+      return http.StreamedResponse(Stream.value(<int>[]), status);
+    }
     request = data.sublist(5);
     final period = [...t(1, 'y'), ...t(2, 'p')];
     final entry = [...t(1, 'a'), ...f(4, t(1, 'y')), ...f(5, t(1, 'p'))];
@@ -121,6 +125,38 @@ void main() {
     await api.classVisits(cookie, 's', subjects.last.logs.single);
     expect(server.request, [...t(1, 's'), ...t(2, 't'), ...t(3, 'j')]);
   });
+  testWidgets(
+    'a temporary failure preserves attendance but a denial clears it',
+    (tester) async {
+      final server = _Service();
+      addTearDown(server.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: AcademicPage(
+            attendance: true,
+            server: server,
+            session: null,
+            onSession: (_) => fail('unexpected login'),
+          ),
+        ),
+      );
+      await settleNetwork(tester);
+      expect(find.text('33%'), findsOneWidget);
+      server.failure = 503;
+      final label = MaterialLocalizations.of(
+        tester.element(find.byType(AcademicPage)),
+      ).refreshIndicatorSemanticLabel;
+      await tester.tap(find.byTooltip(label));
+      await settleNetwork(tester);
+      expect(find.textContaining('Showing previous results'), findsOneWidget);
+      expect(find.text('33%'), findsOneWidget);
+      server.failure = 403;
+      await tester.tap(find.byTooltip(label));
+      await settleNetwork(tester);
+      expect(find.text('33%'), findsNothing);
+    },
+  );
   for (final journal in [true, false]) {
     testWidgets(
       'open lesson records from ${journal ? "attendance" : "grades"} without another login',

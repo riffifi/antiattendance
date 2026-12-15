@@ -57,7 +57,7 @@ double? controlPercent(String table) {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (name == null ||
-        !RegExp(r'(^|\s)процент выполнения тк$').hasMatch(name)) {
+        !RegExp(r'(^|\s)(?:процент|%) выполнения тк$').hasMatch(name)) {
       continue;
     }
     for (final selector in ['.column-grade', '.column-percentage']) {

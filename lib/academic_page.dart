@@ -63,7 +63,11 @@ class _AcademicPageState extends State<AcademicPage> {
     setState(() {
       _busy = true;
       _failed = false;
-      _terms = [];
+      if (student != null ||
+          _terms.isEmpty ||
+          semester != _terms[_term].number) {
+        _terms = [];
+      }
       if (student != null) _student = student;
     });
     try {
@@ -88,7 +92,9 @@ class _AcademicPageState extends State<AcademicPage> {
       if (_term < 0) _term = 0;
     } catch (error) {
       _failed = true;
+      if (error is PulseApiException && error.denied) _terms = [];
       if (mounted && _access.handle(error)) {
+        _terms = [];
         _students = [];
         _student = 0;
       }
@@ -157,6 +163,29 @@ class _AcademicPageState extends State<AcademicPage> {
                 ),
               if (_busy)
                 const StudentServiceProgress()
+              else if (_failed && _terms.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.cloud_off_outlined),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          tr(
+                            context,
+                            'Не удалось обновить. Показаны предыдущие данные.',
+                            'Refresh failed. Showing previous results.',
+                          ),
+                        ),
+                      ),
+                      CampusButton.text(
+                        onPressed: () => _load(),
+                        child: Text(tr(context, 'Повторить', 'Retry')),
+                      ),
+                    ],
+                  ),
+                )
               else if (_failed || _cookie == null)
                 StudentAccessCard(
                   access: _access,
@@ -172,8 +201,9 @@ class _AcademicPageState extends State<AcademicPage> {
                           'Войдите в Пульс, чтобы увидеть оценки и предметы по семестрам.',
                           'Sign in to Pulse to see grades and courses by semester.',
                         ),
-                )
-              else ...[
+                ),
+              if (_terms.isNotEmpty ||
+                  (!_busy && !_failed && _cookie != null)) ...[
                 if (_terms.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   AaPicker(
@@ -183,7 +213,9 @@ class _AcademicPageState extends State<AcademicPage> {
                         "${tr(context, 'Семестр', 'Semester')} ${term.number}",
                     ],
                     selected: _term,
-                    onChanged: (i) => _load(semester: _terms[i].number),
+                    onChanged: _busy
+                        ? null
+                        : (i) => _load(semester: _terms[i].number),
                   ),
                   const SizedBox(height: 12),
                   if (!widget.attendance)

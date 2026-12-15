@@ -102,6 +102,11 @@ const translations = <String, (String, String, String)>{
     'Trabalhos indisponíveis para',
     '以下课程暂无可用作业',
   ),
+  'Refresh failed. Showing previous results.': (
+    'Actualisation impossible. Résultats précédents affichés.',
+    'Falha ao atualizar. Exibindo resultados anteriores.',
+    '刷新失败，正在显示之前的结果。',
+  ),
   'Check assessment progress': (
     'Vérifier la progression',
     'Verificar progresso',

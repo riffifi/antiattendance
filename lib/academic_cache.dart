@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 
 import 'aa_id.dart';
 import 'pulse_api.dart';
+part 'visit_cache.dart';
 
 typedef SavedAcademic = ({
   StudentRecord student,
@@ -47,7 +48,12 @@ class AcademicCache {
     });
   }
 
-  static Future<void> clear() => _queue(() => _storage.delete(key: _key));
+  static Future<void> clear() => _queue(() async {
+    await Future.wait([
+      _storage.delete(key: _key),
+      _storage.delete(key: VisitCache.key),
+    ]);
+  });
 
   Future<List<SavedAcademic>> load(String owner) async {
     try {

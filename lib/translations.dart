@@ -359,6 +359,7 @@ const translations = <String, (String, String, String)>{
   'Absent': ('Absent', 'Ausente', '缺勤'),
   'Excused': ('Absence justifiée', 'Falta justificada', '已请假'),
   'Visit status': ('Statut de présence', 'Estado da presença', '出勤状态'),
+  'All months': ('Tous les mois', 'Todos os meses', '所有月份'),
   'All classes': ('Tous les cours', 'Todas as aulas', '全部课程'),
   'Online': ('En ligne', 'Online', '线上'),
   'Journal': ('Journal', 'Registo', '记录'),

@@ -42,6 +42,41 @@ void main() {
     );
   });
   tearDown(AaId.reset);
+  test(
+    'history isolation and eviction across students and registers',
+    () async {
+      final owner = cache.scope!;
+      String key(String student, int journal, {String part = '1'}) =>
+          VisitCache.journal(student, (
+            discipline: 'd',
+            year: '2026',
+            part: part,
+            journal: '$journal',
+            label: 'Subject',
+            counts: null,
+          ));
+      for (int i = 0; i < 49; i++) {
+        await cache.saveVisits(owner, key('s', i), (lessons: [], types: []));
+      }
+      expect(await cache.journals(owner), hasLength(48));
+      expect(await cache.visits(owner, key('s', 0)), isNull);
+      expect(await cache.visits(owner, key('s', 48)), isNotNull);
+      expect(await cache.visits(owner, key('s', 48, part: '2')), isNull);
+      expect(await cache.visits(owner, key('other', 48)), isNull);
+      final other = AcademicCache(Uri.parse('https://other.example'));
+      expect(await other.visits(other.scope!, key('s', 48)), isNull);
+      await AaId.acceptLogin(
+        defaultAaIdUrl,
+        AaIdSession.fromServer({...tokenGrant(), 'session_id': 'new'}),
+      );
+      await cache.saveVisits(owner, key('s', 48), (lessons: [], types: []));
+      expect(await cache.journals(cache.scope!), isEmpty);
+      expect(
+        await const FlutterSecureStorage().containsKey(key: VisitCache.key),
+        isFalse,
+      );
+    },
+  );
   test('saved terms survive restart, retain decimal points and separate server and session', () async {
     final owner = cache.scope!;
     for (final n in [1, 3, 1]) {

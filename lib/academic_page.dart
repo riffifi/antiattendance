@@ -63,6 +63,10 @@ class _AcademicPageState extends State<AcademicPage> {
       : AcademicCache(widget.server!.base);
   DateTime? _saved;
   bool _usingCache = false;
+  Set<String> _journals = {};
+  bool _canOpen(CourseLog log) =>
+      _saved == null ||
+      _journals.contains(VisitCache.journal(_students[_student].id, log));
   void _restore(List<SavedAcademic> rows, String? id, int? semester) {
     if (rows.isEmpty) return;
     id ??= rows.first.student.id;
@@ -107,6 +111,7 @@ class _AcademicPageState extends State<AcademicPage> {
       final liveStudents = _usingCache ? <StudentRecord>[] : _students;
       if (owner != null && _terms.isEmpty) {
         final rows = await cache!.load(owner);
+        _journals = rows.isEmpty ? <String>{} : await cache.journals(owner);
         if (!mounted || owner != cache.scope) return;
         _restore(rows, id, semester);
       }
@@ -350,7 +355,8 @@ class _AcademicPageState extends State<AcademicPage> {
                         child: DashboardCard(
                           padding: EdgeInsets.zero,
                           child: CourseAttendanceLink(
-                            enabled: _saved == null,
+                            enabled: _canOpen(log),
+                            offline: _saved != null,
                             api: _api,
                             cookie: _cookie!,
                             student: _students[_student].id,
@@ -372,7 +378,9 @@ class _AcademicPageState extends State<AcademicPage> {
                           children: [
                             InkWell(
                               borderRadius: BorderRadius.circular(14),
-                              onTap: _saved != null || subject.logs.length != 1
+                              onTap:
+                                  subject.logs.length != 1 ||
+                                      !_canOpen(subject.logs.single)
                                   ? null
                                   : () => openCourse(
                                       context,
@@ -383,6 +391,7 @@ class _AcademicPageState extends State<AcademicPage> {
                                       ratings: subject.ratings,
                                       official: subject.grades.isNotEmpty,
                                       log: subject.logs.single,
+                                      offline: _saved != null,
                                     ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -432,7 +441,8 @@ class _AcademicPageState extends State<AcademicPage> {
                               ),
                             for (final log in subject.logs)
                               CourseAttendanceLink(
-                                enabled: _saved == null,
+                                enabled: _canOpen(log),
+                                offline: _saved != null,
                                 api: _api,
                                 cookie: _cookie!,
                                 student: _students[_student].id,

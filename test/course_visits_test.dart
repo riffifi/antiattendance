@@ -19,6 +19,7 @@ import 'server_workspace_test.dart' show settleNetwork;
 class _Service extends SessionServerClient {
   _Service() : super('https://aa.example');
   int? failure;
+  bool multipleMonths = false;
   final calls = <String>[];
   List<int> request = [];
   @override
@@ -39,7 +40,10 @@ class _Service extends SessionServerClient {
         ...f(2, [
           if (id == 'b') ...f(9, [1, 2]),
           ...t(1, id),
-          ...f(2, [8, seconds]),
+          ...f(
+            2,
+            multipleMonths && id == 'b' ? [8, 128, 128, 128, 2] : [8, seconds],
+          ),
           ...f(10, t(2, 'Lecture')),
         ]),
         if (id == 'b') ...f(4, t(1, 'm')),
@@ -108,7 +112,7 @@ void main() {
         defaultAaIdUrl,
         AaIdSession.fromServer(tokenGrant()),
       );
-      final server = _Service();
+      final server = _Service()..multipleMonths = true;
       addTearDown(server.close);
       Future<void> open() async {
         await tester.pumpWidget(
@@ -127,19 +131,49 @@ void main() {
 
       await open();
       expect(find.text('33%'), findsOneWidget);
+      Future<void> checkJournal({required bool offline}) async {
+        final link = find.text('Physics').first;
+        await tester.ensureVisible(link);
+        await tester.pumpAndSettle();
+        final calls = server.calls.length;
+        await tester.tap(link);
+        await settleNetwork(tester);
+        expect(server.calls.length, calls + (offline ? 0 : 1));
+        expect(find.text('Teacher'), findsOneWidget);
+        expect(find.text('Present'), findsOneWidget);
+        if (offline) {
+          expect(find.textContaining('Saved on device'), findsOneWidget);
+          expect(find.text('Coursework'), findsNothing);
+          await tester.ensureVisible(find.text('All months'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('All months'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('February 1970'));
+          await tester.pumpAndSettle();
+          expect(find.text('1 / 4'), findsOneWidget);
+          expect(find.text('Present'), findsOneWidget);
+          expect(find.text('Excused'), findsNothing);
+        }
+        Navigator.of(tester.element(find.text('Teacher'))).pop();
+        await tester.pumpAndSettle();
+      }
+
+      await checkJournal(offline: false);
       await tester.pumpWidget(const SizedBox());
       AaId.reset();
       await AaId.initialize();
       server.failure = 503;
       await open();
       expect(find.text('33%'), findsOneWidget);
-      expect(find.textContaining('Saved on device'), findsOneWidget);
+      expect(find.textContaining('Saved on device'), findsWidgets);
+      await checkJournal(offline: true);
       server.failure = 403;
       await tester.tap(find.text('Retry').first);
       await settleNetwork(tester);
       expect(find.text('33%'), findsNothing);
       final cache = AcademicCache(server.base);
       expect(await cache.load(cache.scope!), isEmpty);
+      expect(await cache.journals(cache.scope!), isEmpty);
     },
   );
 

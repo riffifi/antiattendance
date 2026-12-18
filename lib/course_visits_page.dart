@@ -1,3 +1,4 @@
+import 'academic_cache.dart';
 import 'coursework_page.dart';
 import 'grade_progress.dart';
 
@@ -28,27 +29,62 @@ Future<void> openCourse(
   required List<Rating> ratings,
   required bool official,
   required CourseLog log,
-}) => Navigator.of(context).push<void>(
-  MaterialPageRoute(
-    builder: (_) => _VisitPage(
-      subject: subject,
-      ratings: ratings
-          .where((r) => r.year == log.year && r.termPart == log.part)
-          .toList(),
-      official: official,
-      log: log,
-      load: () => api.classVisits(cookie, student, log),
-      coursework: (lesson) => CourseworkPage(
-        api: api,
-        cookie: cookie,
-        student: student,
-        log: log,
+  bool offline = false,
+}) {
+  final cache = cookie == PulseApi.linkedSession && api.server != null
+      ? AcademicCache(api.server!.base)
+      : null;
+  final owner = cache?.scope;
+  final id = VisitCache.journal(student, log);
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => _VisitPage(
         subject: subject,
-        lesson: lesson,
+        ratings: ratings
+            .where((r) => r.year == log.year && r.termPart == log.part)
+            .toList(),
+        official: official,
+        log: log,
+        offline: offline,
+        load: (savedOnly) async {
+          if (owner == null) {
+            return (
+              data: await api.classVisits(cookie, student, log),
+              stamp: null,
+            );
+          }
+          if (owner != cache!.scope) throw StateError('Account changed');
+          if (!savedOnly) {
+            try {
+              final data = await api.classVisits(cookie, student, log);
+              if (owner != cache.scope) throw StateError('Account changed');
+              await cache.saveVisits(owner, id, data);
+              if (owner != cache.scope) throw StateError('Account changed');
+              return (data: data, stamp: null);
+            } catch (e) {
+              if (e is PulseApiException &&
+                  (e.denied || e.sessionExpired || e.unsupportedService)) {
+                if (owner == cache.scope) await AcademicCache.clear();
+                rethrow;
+              }
+            }
+          }
+          final saved = await cache.visits(owner, id);
+          if (saved == null) throw StateError('History unavailable');
+          return (data: saved.history, stamp: saved.saved);
+        },
+        coursework: (lesson) => CourseworkPage(
+          api: api,
+          cookie: cookie,
+          student: student,
+          log: log,
+          subject: subject,
+          lesson: lesson,
+        ),
       ),
     ),
-  ),
-);
+  );
+}
 
 class CourseAttendanceLink extends StatelessWidget {
   const CourseAttendanceLink({
@@ -60,19 +96,21 @@ class CourseAttendanceLink extends StatelessWidget {
     required this.log,
     required this.full,
     this.enabled = true,
+    this.offline = false,
     required this.ratings,
     required this.official,
   });
   final PulseApi api;
   final String cookie, student, subject;
   final CourseLog log;
-  final bool full, enabled;
+  final bool full, enabled, offline;
   final List<Rating> ratings;
   final bool official;
   @override
   Widget build(BuildContext context) {
     final count = log.counts;
     final caption = [
+      if (offline && enabled) tr(context, 'Сохранено', 'Saved on device'),
       if (log.label.isNotEmpty) log.label,
       if (count != null && count.total > 0)
         '${_status(context, VisitStatus.present)} · ${count.present} / ${count.total}',
@@ -95,6 +133,7 @@ class CourseAttendanceLink extends StatelessWidget {
               ratings: ratings,
               official: official,
               log: log,
+              offline: offline,
             ),
     );
     if (!full || count == null || count.total <= 0) return item;
@@ -148,6 +187,7 @@ class _VisitPage extends StatefulWidget {
     required this.subject,
     required this.log,
     required this.load,
+    required this.offline,
     required this.coursework,
     required this.ratings,
     required this.official,
@@ -156,19 +196,23 @@ class _VisitPage extends StatefulWidget {
   final List<Rating> ratings;
   final bool official;
   final CourseLog log;
-  final Future<VisitHistory> Function() load;
+  final bool offline;
+  final Future<({VisitHistory data, DateTime? stamp})> Function(bool) load;
   final Widget Function(String?) coursework;
   @override
   State<_VisitPage> createState() => _VisitState();
 }
 
 class _VisitState extends State<_VisitPage> {
-  late Future<VisitHistory> result = widget.load();
+  late var result = widget.load(widget.offline);
+
   VisitStatus? filter;
+  DateTime? month;
   bool compact = false;
   void refresh() => setState(() {
     filter = null;
-    result = widget.load();
+    month = null;
+    result = widget.load(false);
   });
   @override
   Widget build(BuildContext context) => CampusScaffold(
@@ -187,7 +231,13 @@ class _VisitState extends State<_VisitPage> {
       child: FutureBuilder(
         future: result,
         builder: (context, snapshot) {
-          final history = snapshot.data;
+          final history = snapshot.data?.data;
+          final stamp = snapshot.data?.stamp;
+
+          final months = <DateTime>{
+            for (final l in history?.lessons ?? const <ClassVisit>[])
+              if (l.start case final d?) DateTime.utc(d.year, d.month),
+          }.toList()..sort((a, b) => b.compareTo(a));
           final options = [
             null,
             ...VisitStatus.values.where(
@@ -196,7 +246,13 @@ class _VisitState extends State<_VisitPage> {
           ];
           final lessons =
               history?.lessons
-                  .where((l) => filter == null || l.status == filter)
+                  .where(
+                    (l) =>
+                        (filter == null || l.status == filter) &&
+                        (month == null ||
+                            (l.start?.month == month!.month &&
+                                l.start?.year == month!.year)),
+                  )
                   .toList() ??
               <ClassVisit>[];
           return TopBarScroll(
@@ -208,7 +264,23 @@ class _VisitState extends State<_VisitPage> {
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 if (widget.log.label.isNotEmpty) Text(widget.log.label),
-                if (history != null &&
+                if (stamp != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.offline_pin_outlined),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '${tr(context, "Сохранено", "Saved on device")} · ${MaterialLocalizations.of(context).formatCompactDate(stamp)} · ${TimeOfDay.fromDateTime(stamp).format(context)}',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (stamp == null &&
+                    history != null &&
                     (history.lessons.isNotEmpty || widget.log.year.isNotEmpty))
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -285,17 +357,47 @@ class _VisitState extends State<_VisitPage> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  if (options.length > 2)
-                    AaPicker(
-                      label: tr(context, 'Отметка', 'Visit status'),
-                      options: [
-                        for (final s in options)
-                          s == null
-                              ? tr(context, 'Все занятия', 'All classes')
-                              : _status(context, s),
-                      ],
-                      selected: options.indexOf(filter),
-                      onChanged: (i) => setState(() => filter = options[i]),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (options.length > 2)
+                        AaPicker(
+                          label: tr(context, 'Отметка', 'Visit status'),
+                          options: [
+                            for (final s in options)
+                              s == null
+                                  ? tr(context, 'Все занятия', 'All classes')
+                                  : _status(context, s),
+                          ],
+                          selected: options.indexOf(filter),
+                          onChanged: (i) => setState(() => filter = options[i]),
+                        ),
+                      if (months.length > 1)
+                        AaPicker(
+                          label: tr(context, 'Все месяцы', 'All months'),
+                          options: [
+                            tr(context, 'Все месяцы', 'All months'),
+                            for (final date in months)
+                              MaterialLocalizations.of(context)
+                                  .formatMonthYear(date),
+                          ],
+                          selected: month == null
+                              ? 0
+                              : months.indexOf(month!) + 1,
+                          onChanged: (i) => setState(
+                            () => month = i == 0 ? null : months[i - 1],
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (filter != null || month != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        '${lessons.length} / ${history.lessons.length}',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
                     ),
                   if (lessons.isEmpty)
                     Padding(
@@ -304,7 +406,7 @@ class _VisitState extends State<_VisitPage> {
                         child: Text(tr(context, 'Нет записей', 'No records')),
                       ),
                     ),
-                  for (final lesson in lessons) _lesson(lesson),
+                  for (final lesson in lessons) _lesson(lesson, stamp != null),
                 ],
               ],
             ),
@@ -340,7 +442,7 @@ class _VisitState extends State<_VisitPage> {
     );
   }
 
-  Widget _lesson(ClassVisit lesson) {
+  Widget _lesson(ClassVisit lesson, bool saved) {
     final local = MaterialLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final color = switch (lesson.status) {
@@ -419,7 +521,9 @@ class _VisitState extends State<_VisitPage> {
                     ],
                   ),
                 ),
-            if (lesson.module.isNotEmpty)
+            if (lesson.module.isNotEmpty && saved)
+              Text(lesson.module)
+            else if (lesson.module.isNotEmpty)
               CampusButton.text(
                 onPressed: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(

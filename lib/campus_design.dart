@@ -1,3 +1,4 @@
+import 'edition.dart';
 import 'frontend/frosted_header.dart';
 
 import 'package:antiattendance/frontend/material_controls.dart';
@@ -38,12 +39,12 @@ class CampusBrand extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
-    'icon/brand.svg',
+    isLite ? 'icon/lite.svg' : 'icon/brand.svg',
     width: width,
     height: height,
     fit: BoxFit.contain,
     colorFilter: ColorFilter.mode(context.palette.ink, BlendMode.srcIn),
-    semanticsLabel: label,
+    semanticsLabel: isLite ? 'AA Lite' : label,
   );
 }
 

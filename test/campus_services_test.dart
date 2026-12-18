@@ -68,7 +68,7 @@ void main() {
     );
     final service = find.text('Approve sign-in by QR');
     await tester.scrollUntilVisible(
-      service,
+      service.hitTestable(),
       160,
       scrollable: find.byType(Scrollable).first,
     );

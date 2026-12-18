@@ -102,6 +102,13 @@ const translations = <String, (String, String, String)>{
     'Trabalhos indisponíveis para',
     '以下课程暂无可用作业',
   ),
+  'QR attendance': ('Présence par QR code', 'Presença por QR code', '扫码签到'),
+  'Student portal': ('Portail étudiant', 'Portal do estudante', '学生门户'),
+  'This form cannot be submitted in the app yet.': (
+    'Envoi indisponible dans cette application.',
+    'Este formulário ainda não pode ser enviado pelo aplicativo.',
+    '暂不支持在应用内提交此表单。',
+  ),
   'Saved on device': (
     'Enregistré sur cet appareil',
     'Salvo no dispositivo',

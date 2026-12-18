@@ -1,3 +1,4 @@
+import 'lk_page.dart';
 import 'academic_group_page.dart';
 import 'semester_coursework.dart';
 import 'university_directory_page.dart';
@@ -148,6 +149,11 @@ class _ServicesState extends State<CampusServicesPage> {
                 onSession: _sessionChanged,
               ),
             ),
+          ),
+          row(
+            AppGlyphs.account,
+            tr(context, 'Личный кабинет', 'Student portal'),
+            () => push(const LkPage()),
           ),
           row(
             AppGlyphs.resources,

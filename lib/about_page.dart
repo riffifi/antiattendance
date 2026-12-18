@@ -1,3 +1,4 @@
+import 'edition.dart';
 import 'frontend/ambient_background.dart';
 import 'about_logo.dart';
 
@@ -96,7 +97,7 @@ class _AboutPageState extends State<AboutPage> {
                         Semantics(
                           header: true,
                           child: Text(
-                            'AntiAttendance',
+                            isLite ? 'AA Lite' : 'AntiAttendance',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.headlineMedium
                                 ?.copyWith(
@@ -131,11 +132,17 @@ class _AboutPageState extends State<AboutPage> {
                         ),
                         const SizedBox(height: 22),
                         AaText(
-                          tr(
-                            context,
-                            'Пульс и расписание — в одном месте.',
-                            'Pulse and your schedule in one place.',
-                          ),
+                          isLite
+                              ? tr(
+                                  context,
+                                  'Отметка по QR-коду',
+                                  'QR attendance',
+                                )
+                              : tr(
+                                  context,
+                                  'Пульс и расписание — в одном месте.',
+                                  'Pulse and your schedule in one place.',
+                                ),
                           textAlign: TextAlign.center,
                           color: muted,
                         ),

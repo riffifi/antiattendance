@@ -1,3 +1,5 @@
+import 'edition.dart';
+import 'about_page.dart';
 import 'semester_coursework.dart';
 import 'university_directory_page.dart';
 import 'pulse_inbox_page.dart';
@@ -129,7 +131,7 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
   @override
   void initState() {
     super.initState();
-    unawaited(_readDock());
+    if (!isLite) unawaited(_readDock());
     WidgetsBinding.instance.addObserver(this);
     _changes = ServerSessions.changes.listen((_) {
       if (widget.client == null && ServerSessions.active != _client) {
@@ -151,29 +153,31 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
         _refreshActive();
       }
     });
-    _widgetChannel.setMethodCallHandler((call) async {
-      if (call.method == 'scanAll') {
-        _widgetScanPending = true;
-        _openWidgetScan();
-      }
-      if (call.method == 'nfcPasses') _selectTab(2);
-    });
+    if (!isLite) {
+      _widgetChannel.setMethodCallHandler((call) async {
+        if (call.method == 'scanAll') {
+          _widgetScanPending = true;
+          _openWidgetScan();
+        }
+        if (call.method == 'nfcPasses') _selectTab(2);
+      });
+      _widgetChannel
+          .invokeMethod<bool>('takeScanAllRequest')
+          .then((value) {
+            if (mounted && value == true) {
+              _widgetScanPending = true;
+              _openWidgetScan();
+            }
+          })
+          .catchError((Object _) {});
+      _widgetChannel
+          .invokeMethod<bool>('takeNfcPassRequest')
+          .then((value) {
+            if (mounted && value == true) _selectTab(2);
+          })
+          .catchError((Object _) {});
+    }
     _initialize();
-    _widgetChannel
-        .invokeMethod<bool>('takeScanAllRequest')
-        .then((value) {
-          if (mounted && value == true) {
-            _widgetScanPending = true;
-            _openWidgetScan();
-          }
-        })
-        .catchError((Object _) {});
-    _widgetChannel
-        .invokeMethod<bool>('takeNfcPassRequest')
-        .then((value) {
-          if (mounted && value == true) _selectTab(2);
-        })
-        .catchError((Object _) {});
     _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (!_busy &&
           WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused) {
@@ -210,7 +214,7 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
         client.watch();
         unawaited(SensitiveData.purge().catchError((Object _) {}));
       }
-      if (widget.client == null) unawaited(QuickPass.sync(_api!));
+      if (!isLite && widget.client == null) unawaited(QuickPass.sync(_api!));
       await _refresh();
     } catch (error) {
       if (mounted && generation == _generation) {
@@ -348,7 +352,7 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
     if (state == AppLifecycleState.resumed) {
       if (widget.client == null) {
         _client?.watch();
-        if (_api != null) unawaited(QuickPass.sync(_api!));
+        if (!isLite && _api != null) unawaited(QuickPass.sync(_api!));
       }
       _refresh();
     }
@@ -550,31 +554,35 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 8),
-                          CampusButton.action(
-                            style: CampusButtonStyle.tonal,
-                            onPressed: () => _selectTab(1),
-                            label: Text(tr(context, 'Расписание', 'Schedule')),
-                          ),
+                          if (!isLite)
+                            CampusButton.action(
+                              style: CampusButtonStyle.tonal,
+                              onPressed: () => _selectTab(1),
+                              label: Text(
+                                tr(context, 'Расписание', 'Schedule'),
+                              ),
+                            ),
                         ],
                       ),
                     ),
                   const SizedBox(height: 8),
-                  DashboardCard(
-                    padding: EdgeInsets.zero,
-                    child: CampusListItem(
-                      headline: tr(context, 'За день', 'Today'),
-                      leading: const GlyphIcon(AppGlyphs.listAdd),
-                      showDivider: false,
-                      navigation: true,
-                      onTap: _api == null
-                          ? null
-                          : () => Navigator.of(context).push<void>(
-                              MaterialPageRoute(
-                                builder: (_) => ServerTodayPage(api: _api!),
+                  if (!isLite)
+                    DashboardCard(
+                      padding: EdgeInsets.zero,
+                      child: CampusListItem(
+                        headline: tr(context, 'За день', 'Today'),
+                        leading: const GlyphIcon(AppGlyphs.listAdd),
+                        showDivider: false,
+                        navigation: true,
+                        onTap: _api == null
+                            ? null
+                            : () => Navigator.of(context).push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) => ServerTodayPage(api: _api!),
+                                ),
                               ),
-                            ),
+                      ),
                     ),
-                  ),
                   if (_state?['schedule_error'] != null)
                     ServerMessage(message: '${_state!['schedule_error']}'),
                   if (visible.isNotEmpty)
@@ -751,12 +759,13 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
             child: Text(tr(context, 'Повторить', 'Retry')),
           ),
         ),
-        CampusButton.text(
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: (_) => const SessionServerPage()),
+        if (!isLite)
+          CampusButton.text(
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const SessionServerPage()),
+            ),
+            child: Text(tr(context, 'Адрес сервера', 'Server address')),
           ),
-          child: Text(tr(context, 'Адрес сервера', 'Server address')),
-        ),
       ],
     ),
   );
@@ -767,6 +776,60 @@ class _ServerWorkspaceState extends State<ServerWorkspace>
     final unavailable = _loading
         ? const Center(child: CampusProgress.compact())
         : _unavailable();
+    if (isLite) {
+      return CampusScaffold(
+        scrollBehind: true,
+        appBar: CampusAppBar(
+          title: const Text('AA Lite'),
+          actions: [
+            IconButton(
+              tooltip: tr(context, 'О приложении', 'About'),
+              icon: const Icon(Icons.info_outline_rounded),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const AboutPage()),
+              ),
+            ),
+            IconButton(
+              tooltip: tr(context, 'Выйти', 'Sign out'),
+              icon: const Icon(Icons.logout_rounded),
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      final yes = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(
+                            tr(ctx, 'Выйти из AA ID', 'Sign out of AA ID'),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(tr(ctx, 'Отмена', 'Cancel')),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: Text(tr(ctx, 'Выйти', 'Sign out')),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (yes == true && mounted) await AaId.signOut();
+                    },
+            ),
+          ],
+        ),
+        body: _state == null ? unavailable : _attendance(),
+        bottomNavigationBar: _state == null
+            ? null
+            : SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                  child: _scanAction(),
+                ),
+              ),
+      );
+    }
     return PopScope(
       canPop: _order.contains(_tab),
       onPopInvokedWithResult: (popped, _) {

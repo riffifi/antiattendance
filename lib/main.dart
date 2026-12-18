@@ -1,3 +1,5 @@
+import 'edition.dart';
+
 import 'package:antiattendance/frontend/typography.dart';
 
 import 'aa_id_page.dart';
@@ -87,6 +89,10 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (isLite) {
+      unawaited(_initialize());
+      return;
+    }
     _updates.addListener(_notifyUpdate);
     DebugFrameMonitor.start();
     if (Platform.isAndroid) _alerts.start();
@@ -117,6 +123,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
         _loadAccent(),
         _loadFeedback(),
       ]);
+      if (isLite) return;
       unawaited(_updates.check(force: false));
       if (Platform.isAndroid) {
         try {
@@ -166,10 +173,12 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (Platform.isAndroid) _alerts.resume(state == AppLifecycleState.resumed);
+    if (!isLite && Platform.isAndroid) {
+      _alerts.resume(state == AppLifecycleState.resumed);
+    }
     if (state == AppLifecycleState.resumed) {
       unawaited(_loadAppearance());
-      unawaited(_updates.check(force: false));
+      if (!isLite) unawaited(_updates.check(force: false));
       final server = ServerSessions.active;
       if (server != null) {
         server.watch();
@@ -262,7 +271,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'AntiAttendance',
+    title: isLite ? 'AA Lite' : 'AntiAttendance',
     navigatorKey: _navigatorKey,
     debugShowCheckedModeBanner: false,
     themeAnimationDuration: Duration.zero,
@@ -299,7 +308,7 @@ class _AntiattendanceAppState extends State<AntiattendanceApp>
     ],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: AaIdGate(
-      tutorialStore: _settingsStore,
+      tutorialStore: isLite ? null : _settingsStore,
       language: _language,
       themeMode: _themeMode,
       onLanguageChanged: (value) {

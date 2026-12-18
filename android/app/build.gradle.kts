@@ -1,10 +1,21 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val lite = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(",").any { String(Base64.getDecoder().decode(it)) == "AA_LITE=true" }
+
 android {
+    if (lite) {
+        sourceSets.getByName("main") {
+            manifest.srcFile("src/lite/AndroidManifest.xml")
+            res.srcDir("src/lite/res")
+        }
+    }
     namespace = "org.ytc.antiattendance"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -15,7 +26,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.ytc.antiattendance"
+        applicationId = if (lite) "org.ytc.antiattendance.lite" else "org.ytc.antiattendance"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

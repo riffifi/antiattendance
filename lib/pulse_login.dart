@@ -1,3 +1,5 @@
+import 'login_profile.dart';
+
 import 'package:antiattendance/frontend/typography.dart';
 
 import 'dart:async';
@@ -27,6 +29,8 @@ class PulseLoginPage extends StatefulWidget {
 }
 
 class _PulseLoginPageState extends State<PulseLoginPage> {
+  LoginProfile? _profile;
+  bool _sharedWarning = false;
   bool _ready = false;
   bool _finished = false;
   bool _zooming = false;
@@ -59,6 +63,7 @@ class _PulseLoginPageState extends State<PulseLoginPage> {
   @override
   void dispose() {
     _loginTimer?.cancel();
+    unawaited(_profile?.dispose());
     super.dispose();
   }
 
@@ -181,9 +186,24 @@ class _PulseLoginPageState extends State<PulseLoginPage> {
 
   Future<void> _prepare() async {
     try {
-      // This app uses one browser cookie jar. Saved account sessions live in
-      // secure storage, so clearing the jar prevents the next login from
-      // silently selecting the previous account.
+      final supported = await LoginProfile.supported();
+      if (!mounted) return;
+      setState(() {
+        if (supported) {
+          _profile = LoginProfile.single();
+          _ready = true;
+        } else {
+          _sharedWarning = true;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Не удалось подготовить вход.');
+    }
+  }
+
+  Future<void> _useSharedBrowser() async {
+    setState(() => _sharedWarning = false);
+    try {
       await CookieManager.instance().deleteAllCookies();
       if (mounted) setState(() => _ready = true);
     } catch (_) {
@@ -196,20 +216,36 @@ class _PulseLoginPageState extends State<PulseLoginPage> {
     _checkingSession = true;
     final epoch = _loginEpoch;
     try {
-      // Cookie paths matter: an authenticated RPC cookie need not be visible at
-      // '/'. The profile endpoint is also what Pulse uses to identify its user.
-      final manager = CookieManager.instance();
-      final cookies = [
-        ...await manager.getCookies(url: WebUri('https://$pulseHost/')),
-        ...await manager.getCookies(url: WebUri(pulseProfileUrl)),
-      ];
-      final values = <String, String>{};
-      for (final cookie in cookies) {
-        if (cookie.value is String) {
-          values[cookie.name] = cookie.value as String;
+      final profile = _profile;
+      final String session;
+      Map<String, int?> expiryInfo = {};
+      if (profile != null) {
+        final candidate = await profile.session();
+        if (candidate == null || candidate.isEmpty) {
+          throw const FormatException();
         }
+        session = candidate;
+      } else {
+        // Cookie paths matter: an authenticated RPC cookie need not be visible at
+        // '/'. The profile endpoint is also what Pulse uses to identify its user.
+        final manager = CookieManager.instance();
+        final cookies = [
+          ...await manager.getCookies(url: WebUri('https://$pulseHost/')),
+          ...await manager.getCookies(url: WebUri(pulseProfileUrl)),
+        ];
+        final values = <String, String>{};
+        for (final cookie in cookies) {
+          if (cookie.value is String) {
+            values[cookie.name] = cookie.value as String;
+          }
+        }
+        session = pulseSessionCookie(values);
+        expiryInfo = {
+          for (final cookie in cookies)
+            if (cookie.value == values[cookie.name])
+              cookie.name: cookie.expiresDate,
+        };
       }
-      final session = pulseSessionCookie(values);
       if (!mounted || _finished || epoch != _loginEpoch) return;
       final names =
           session
@@ -245,14 +281,9 @@ class _PulseLoginPageState extends State<PulseLoginPage> {
         }
         return;
       }
-      final expiry = sessionCookieExpiry(
-        session,
-        cookieExpiries: {
-          for (final cookie in cookies)
-            if (cookie.value == values[cookie.name])
-              cookie.name: cookie.expiresDate,
-        },
-      );
+      if (profile != null) expiryInfo = await profile.expiry();
+      if (!mounted || _finished || epoch != _loginEpoch) return;
+      final expiry = sessionCookieExpiry(session, cookieExpiries: expiryInfo);
       _finished = true;
       Navigator.of(context).pop(
         SavedAccount(
@@ -389,6 +420,36 @@ class _PulseLoginPageState extends State<PulseLoginPage> {
       top: false,
       child: _error != null
           ? Center(child: Text(trMessage(context, _error!)))
+          : _sharedWarning
+          ? Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.account_circle_outlined, size: 48),
+                    const SizedBox(height: 16),
+                    Text(
+                      tr(
+                        context,
+                        'На этом устройстве вход в Пульс сбросит веб-сеансы ЛК и СДО. Продолжить?',
+                        'Signing in to Pulse on this device will clear portal and Moodle browser sessions. Continue?',
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    CampusButton.filled(
+                      onPressed: _useSharedBrowser,
+                      child: Text(tr(context, 'Продолжить', 'Continue')),
+                    ),
+                    CampusButton.text(
+                      onPressed: () => Navigator.maybePop(context),
+                      child: Text(tr(context, 'Отмена', 'Cancel')),
+                    ),
+                  ],
+                ),
+              ),
+            )
           : !_ready
           ? const Center(child: CampusProgress.compact())
           : Column(
@@ -435,11 +496,13 @@ class _PulseLoginPageState extends State<PulseLoginPage> {
                           initialUrlRequest: URLRequest(
                             url: WebUri(pulseLoginUrl),
                           ),
-                          initialSettings: InAppWebViewSettings(
-                            supportZoom: true,
-                            builtInZoomControls: true,
-                            displayZoomControls: false,
-                          ),
+                          initialSettings: _profile != null
+                              ? BatchLoginSettings(_profile!.profile)
+                              : InAppWebViewSettings(
+                                  supportZoom: true,
+                                  builtInZoomControls: true,
+                                  displayZoomControls: false,
+                                ),
                           onWebViewCreated: (controller) {
                             if (mounted) setState(() => _webView = controller);
                           },

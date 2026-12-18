@@ -102,6 +102,12 @@ const translations = <String, (String, String, String)>{
     'Trabalhos indisponíveis para',
     '以下课程暂无可用作业',
   ),
+  'Signing in to Pulse on this device will clear portal and Moodle browser sessions. Continue?':
+      (
+        'La connexion à Pulse effacera les sessions du portail et de Moodle sur cet appareil. Continuer ?',
+        'Entrar no Pulse apagará as sessões do portal e do Moodle neste dispositivo. Continuar?',
+        '在此设备上登录 Pulse 将清除学生门户和 Moodle 的浏览器会话。要继续吗？',
+      ),
   'QR attendance': ('Présence par QR code', 'Presença por QR code', '扫码签到'),
   'Student portal': ('Portail étudiant', 'Portal do estudante', '学生门户'),
   'This form cannot be submitted in the app yet.': (

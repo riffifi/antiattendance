@@ -3,9 +3,9 @@ import 'package:antiattendance/frontend/typography.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/services.dart';
+import 'login_profile.dart';
+
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -19,16 +19,6 @@ import 'login_qr.dart';
 import 'pulse_api.dart';
 import 'pulse_session.dart';
 import 'session_expiry.dart';
-
-const _channel = MethodChannel('antiattendance/batch_login');
-
-/// A named cookie/local-storage partition in the vendored Android WebView.
-class BatchLoginSettings extends InAppWebViewSettings {
-  BatchLoginSettings(this.profile) : super(supportZoom: true);
-  final String profile;
-  @override
-  Map<String, dynamic> toMap() => {...super.toMap(), 'sessionProfile': profile};
-}
 
 // The university theme normally submits as soon as approval arrives. Batch
 // mode deliberately waits for a real Continue tap in this browser instead.
@@ -109,14 +99,7 @@ class BatchLoginPage extends StatefulWidget {
   final int count;
   final Future<void> Function(SavedAccount account) onSave;
 
-  static Future<bool> supported() async {
-    if (!Platform.isAndroid) return false;
-    try {
-      return await _channel.invokeMethod<bool>('supported') == true;
-    } catch (_) {
-      return false;
-    }
-  }
+  static Future<bool> supported() => LoginProfile.supported();
 
   @override
   State<BatchLoginPage> createState() => _BatchLoginPageState();
@@ -149,20 +132,9 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
     for (final entry in _entries) {
       entry.generation++;
       entry.name.dispose();
-      unawaited(_cleanProfile(entry.profile));
+      unawaited(LoginProfile(entry.profile).dispose());
     }
     super.dispose();
-  }
-
-  Future<void> _cleanProfile(String profile) async {
-    // Platform views finish destruction after this route's dispose callback.
-    for (var attempt = 0; attempt < 5; attempt++) {
-      await Future<void>.delayed(const Duration(seconds: 1));
-      try {
-        await _channel.invokeMethod('dispose', {'profile': profile});
-        return;
-      } catch (_) {}
-    }
   }
 
   Future<void> _poll(BatchLoginEntry entry) async {
@@ -206,9 +178,7 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
           });
         }
       } else if (url?.host == pulseHost) {
-        final cookie = await _channel.invokeMethod<String>('cookies', {
-          'profile': entry.profile,
-        });
+        final cookie = await LoginProfile(entry.profile).session();
         if (cookie == null ||
             await probePulseSession(cookie) != PulseSessionState.valid) {
           return;
@@ -219,15 +189,7 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
           entry.saving = true;
           entry.qr = null;
         });
-        var metadata = <String, int?>{};
-        try {
-          final infos = await _channel.invokeListMethod<String>('cookieInfo', {
-            'profile': entry.profile,
-          });
-          metadata = expiryMetadataFromCookieInfo(infos ?? []);
-        } catch (_) {
-          /* Older WebViews still support embedded session expiry. */
-        }
+        final metadata = await LoginProfile(entry.profile).expiry();
         if (!mounted || generation != entry.generation) return;
         final expiry = sessionCookieExpiry(cookie, cookieExpiries: metadata);
         final label = entry.name.text.trim();
@@ -285,7 +247,7 @@ class _BatchLoginPageState extends State<BatchLoginPage> {
       entry.showBrowser = false;
     });
     try {
-      await _channel.invokeMethod('clear', {'profile': entry.profile});
+      await LoginProfile(entry.profile).clear();
       await entry.browser?.loadUrl(
         urlRequest: URLRequest(url: WebUri(pulseLoginUrl)),
       );
